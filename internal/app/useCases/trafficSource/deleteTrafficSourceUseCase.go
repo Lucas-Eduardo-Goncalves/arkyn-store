@@ -22,6 +22,10 @@ func (t *DeleteTrafficSourceUseCase) Handle(userId string, trafficSourceId strin
 		return err
 	}
 
+	if trafficSource == nil {
+		return domainErrors.NotFound("Traffic source not found.")
+	}
+
 	if trafficSource.UserId != userId {
 		return domainErrors.Invalid("You aren't traffic source owner.")
 	}
