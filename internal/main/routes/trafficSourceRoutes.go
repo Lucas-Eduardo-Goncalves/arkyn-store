@@ -9,11 +9,11 @@ import (
 )
 
 func RegisterTrafficSourceRoutes(mux *http.ServeMux) {
-	trafficSourceRepository := trafficSourceRepositories.NewInMemoryTrafficSourceRepository()
+	trafficSourceRepository := trafficSourceRepositories.NewInMemoryRepository()
 
-	mux.HandleFunc("GET /traffic-sources", contracts.Adapt(trafficSourceFactories.NewListTrafficSourcesFactory(trafficSourceRepository)))
-	mux.HandleFunc("GET /traffic-sources/{trafficSourceId}", contracts.Adapt(trafficSourceFactories.NewListTrafficSourceByIdFactory(trafficSourceRepository)))
-	mux.HandleFunc("POST /traffic-sources", contracts.Adapt(trafficSourceFactories.NewCreateTrafficSourceFactory(trafficSourceRepository)))
-	mux.HandleFunc("DELETE /traffic-sources/{trafficSourceId}", contracts.Adapt(trafficSourceFactories.NewDeleteTrafficSourceFactory(trafficSourceRepository)))
-	mux.HandleFunc("PUT /traffic-sources/{trafficSourceId}", contracts.Adapt(trafficSourceFactories.NewUpdateTrafficSourceFactory(trafficSourceRepository)))
+	mux.HandleFunc("GET /traffic-sources", contracts.Adapt(trafficSourceFactories.NewListFactory(trafficSourceRepository)))
+	mux.HandleFunc("GET /traffic-sources/{trafficSourceId}", contracts.Adapt(trafficSourceFactories.NewListByIdFactory(trafficSourceRepository)))
+	mux.HandleFunc("POST /traffic-sources", contracts.Adapt(trafficSourceFactories.NewCreateFactory(trafficSourceRepository)))
+	mux.HandleFunc("DELETE /traffic-sources/{trafficSourceId}", contracts.Adapt(trafficSourceFactories.NewDeleteFactory(trafficSourceRepository)))
+	mux.HandleFunc("PUT /traffic-sources/{trafficSourceId}", contracts.Adapt(trafficSourceFactories.NewUpdateFactory(trafficSourceRepository)))
 }

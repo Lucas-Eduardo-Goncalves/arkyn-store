@@ -7,21 +7,21 @@ import (
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/entities"
 )
 
-type listTrafficSourcesUseCase interface {
+type listUseCase interface {
 	Handle(userId string) ([]*entities.TrafficSource, error)
 }
 
-type ListTrafficSourcesController struct {
-	listTrafficSourcesUseCase listTrafficSourcesUseCase
+type ListController struct {
+	listUseCase listUseCase
 }
 
-func NewListTrafficSourcesController(listTrafficSourcesUseCase listTrafficSourcesUseCase) *ListTrafficSourcesController {
-	return &ListTrafficSourcesController{listTrafficSourcesUseCase: listTrafficSourcesUseCase}
+func NewListController(listUseCase listUseCase) *ListController {
+	return &ListController{listUseCase: listUseCase}
 }
 
-func (c *ListTrafficSourcesController) Handle(w http.ResponseWriter, r *http.Request) error {
+func (c *ListController) Handle(w http.ResponseWriter, r *http.Request) error {
 	var userId string = "1"
-	trafficSources, err := c.listTrafficSourcesUseCase.Handle(userId)
+	trafficSources, err := c.listUseCase.Handle(userId)
 
 	if err != nil {
 		return err

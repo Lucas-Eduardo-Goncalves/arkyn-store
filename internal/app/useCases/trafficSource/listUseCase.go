@@ -5,15 +5,15 @@ import (
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/repositories"
 )
 
-type ListTrafficSourcesUseCase struct {
+type ListUseCase struct {
 	trafficSourceRepository repositories.TrafficSourceRepository
 }
 
-func NewListTrafficSourcesUseCase(trafficSourceRepository repositories.TrafficSourceRepository) *ListTrafficSourcesUseCase {
-	return &ListTrafficSourcesUseCase{trafficSourceRepository: trafficSourceRepository}
+func NewListUseCase(trafficSourceRepository repositories.TrafficSourceRepository) *ListUseCase {
+	return &ListUseCase{trafficSourceRepository: trafficSourceRepository}
 }
 
-func (t *ListTrafficSourcesUseCase) Handle(userId string) ([]*entities.TrafficSource, error) {
+func (t *ListUseCase) Handle(userId string) ([]*entities.TrafficSource, error) {
 	trafficSources, err := t.trafficSourceRepository.FindAll(userId)
 
 	if err != nil {

@@ -5,17 +5,17 @@ import (
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/repositories"
 )
 
-type DeleteTrafficSourceUseCase struct {
+type DeleteUseCase struct {
 	trafficSourceRepository repositories.TrafficSourceRepository
 }
 
-func NewDeleteTrafficSourceUseCase(
+func NewDeleteUseCase(
 	trafficSourceRepository repositories.TrafficSourceRepository,
-) *DeleteTrafficSourceUseCase {
-	return &DeleteTrafficSourceUseCase{trafficSourceRepository: trafficSourceRepository}
+) *DeleteUseCase {
+	return &DeleteUseCase{trafficSourceRepository: trafficSourceRepository}
 }
 
-func (t *DeleteTrafficSourceUseCase) Handle(userId string, trafficSourceId string) error {
+func (t *DeleteUseCase) Handle(userId string, trafficSourceId string) error {
 	trafficSource, err := t.trafficSourceRepository.FindById(trafficSourceId)
 
 	if err != nil {

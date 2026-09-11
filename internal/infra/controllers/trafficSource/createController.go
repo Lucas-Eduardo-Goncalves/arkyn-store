@@ -10,25 +10,25 @@ import (
 	"github.com/go-playground/validator/v10"
 )
 
-type createTrafficSourceUseCase interface {
-	Handle(input *trafficSourceUseCases.CreateTrafficSourceInput) (*entities.TrafficSource, error)
+type createUseCase interface {
+	Handle(input *trafficSourceUseCases.CreateInput) (*entities.TrafficSource, error)
 }
 
-type CreateTrafficSourceController struct {
-	createTrafficSourceUseCase createTrafficSourceUseCase
+type CreateController struct {
+	createUseCase createUseCase
 }
 
-func NewCreateTrafficSourceController(createTrafficSourceUseCase createTrafficSourceUseCase) *CreateTrafficSourceController {
-	return &CreateTrafficSourceController{createTrafficSourceUseCase: createTrafficSourceUseCase}
+func NewCreateController(createUseCase createUseCase) *CreateController {
+	return &CreateController{createUseCase: createUseCase}
 }
 
-type createTrafficSourceRequest struct {
+type createRequest struct {
 	Name          string `json:"name" validate:"required"`
 	TrafficDomain string `json:"trafficDomain" validate:"required"`
 }
 
-func (c *CreateTrafficSourceController) Handle(w http.ResponseWriter, r *http.Request) error {
-	var request createTrafficSourceRequest
+func (c *CreateController) Handle(w http.ResponseWriter, r *http.Request) error {
+	var request createRequest
 	var userId string = "1"
 
 	decoder := json.NewDecoder(r.Body)
@@ -42,7 +42,7 @@ func (c *CreateTrafficSourceController) Handle(w http.ResponseWriter, r *http.Re
 		return adapters.NewBadRequest(err.Error())
 	}
 
-	trafficSource, err := c.createTrafficSourceUseCase.Handle(&trafficSourceUseCases.CreateTrafficSourceInput{
+	trafficSource, err := c.createUseCase.Handle(&trafficSourceUseCases.CreateInput{
 		Name:          request.Name,
 		TrafficDomain: request.TrafficDomain,
 		UserId:        userId,

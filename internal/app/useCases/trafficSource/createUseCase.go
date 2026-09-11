@@ -7,31 +7,31 @@ import (
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/repositories"
 )
 
-type CreateTrafficSourceUseCase struct {
+type CreateUseCase struct {
 	trafficSourceRepository repositories.TrafficSourceRepository
 	dateGenerator           providers.DateGenerator
 	uuidGenerator           providers.UuidGenerator
 }
 
-type CreateTrafficSourceInput struct {
+type CreateInput struct {
 	Name          string
 	UserId        string
 	TrafficDomain string
 }
 
-func NewCreateTrafficSourceUseCase(
+func NewCreateUseCase(
 	trafficSourceRepository repositories.TrafficSourceRepository,
 	dateGenerator providers.DateGenerator,
 	uuidGenerator providers.UuidGenerator,
-) *CreateTrafficSourceUseCase {
-	return &CreateTrafficSourceUseCase{
+) *CreateUseCase {
+	return &CreateUseCase{
 		trafficSourceRepository: trafficSourceRepository,
 		dateGenerator:           dateGenerator,
 		uuidGenerator:           uuidGenerator,
 	}
 }
 
-func (t *CreateTrafficSourceUseCase) Handle(input *CreateTrafficSourceInput) (*entities.TrafficSource, error) {
+func (t *CreateUseCase) Handle(input *CreateInput) (*entities.TrafficSource, error) {
 	trafficSourceByDomain, err := t.trafficSourceRepository.FindByDomain(input.UserId, input.TrafficDomain)
 
 	if err != nil {

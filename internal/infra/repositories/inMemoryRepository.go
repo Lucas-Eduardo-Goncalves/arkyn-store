@@ -6,16 +6,16 @@ import (
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/entities"
 )
 
-type InMemoryTrafficSourceRepository struct {
+type InMemoryRepository struct {
 	mu   sync.Mutex
 	data map[string]*entities.TrafficSource
 }
 
-func NewInMemoryTrafficSourceRepository() *InMemoryTrafficSourceRepository {
-	return &InMemoryTrafficSourceRepository{data: make(map[string]*entities.TrafficSource)}
+func NewInMemoryRepository() *InMemoryRepository {
+	return &InMemoryRepository{data: make(map[string]*entities.TrafficSource)}
 }
 
-func (r *InMemoryTrafficSourceRepository) FindAll(userId string) ([]*entities.TrafficSource, error) {
+func (r *InMemoryRepository) FindAll(userId string) ([]*entities.TrafficSource, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
@@ -29,7 +29,7 @@ func (r *InMemoryTrafficSourceRepository) FindAll(userId string) ([]*entities.Tr
 	return trafficSources, nil
 }
 
-func (r *InMemoryTrafficSourceRepository) FindById(trafficSourceId string) (*entities.TrafficSource, error) {
+func (r *InMemoryRepository) FindById(trafficSourceId string) (*entities.TrafficSource, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
@@ -42,7 +42,7 @@ func (r *InMemoryTrafficSourceRepository) FindById(trafficSourceId string) (*ent
 	return trafficSource, nil
 }
 
-func (r *InMemoryTrafficSourceRepository) FindByDomain(userId string, trafficSourceDomain string) (*entities.TrafficSource, error) {
+func (r *InMemoryRepository) FindByDomain(userId string, trafficSourceDomain string) (*entities.TrafficSource, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
@@ -55,7 +55,7 @@ func (r *InMemoryTrafficSourceRepository) FindByDomain(userId string, trafficSou
 	return nil, nil
 }
 
-func (r *InMemoryTrafficSourceRepository) Create(trafficSource *entities.TrafficSource) (*entities.TrafficSource, error) {
+func (r *InMemoryRepository) Create(trafficSource *entities.TrafficSource) (*entities.TrafficSource, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
@@ -63,7 +63,7 @@ func (r *InMemoryTrafficSourceRepository) Create(trafficSource *entities.Traffic
 	return trafficSource, nil
 }
 
-func (r *InMemoryTrafficSourceRepository) Update(trafficSource *entities.TrafficSource) (*entities.TrafficSource, error) {
+func (r *InMemoryRepository) Update(trafficSource *entities.TrafficSource) (*entities.TrafficSource, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
@@ -71,7 +71,7 @@ func (r *InMemoryTrafficSourceRepository) Update(trafficSource *entities.Traffic
 	return trafficSource, nil
 }
 
-func (r *InMemoryTrafficSourceRepository) Delete(trafficSource *entities.TrafficSource) error {
+func (r *InMemoryRepository) Delete(trafficSource *entities.TrafficSource) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 

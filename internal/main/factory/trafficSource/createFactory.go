@@ -8,11 +8,12 @@ import (
 	contracts "github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/main/contracts"
 )
 
-func NewUpdateTrafficSourceFactory(trafficSourceRepository repositories.TrafficSourceRepository) contracts.Controller {
-	updateTrafficSourceUseCase := trafficSourceUseCases.NewUpdateTrafficSourceUseCase(
+func NewCreateFactory(trafficSourceRepository repositories.TrafficSourceRepository) contracts.Controller {
+	createUseCase := trafficSourceUseCases.NewCreateUseCase(
 		trafficSourceRepository,
 		&adapters.DateGenerator{},
+		&adapters.UuidGenerator{},
 	)
 
-	return trafficSourceControllers.NewUpdateTrafficSourceController(updateTrafficSourceUseCase)
+	return trafficSourceControllers.NewCreateController(createUseCase)
 }

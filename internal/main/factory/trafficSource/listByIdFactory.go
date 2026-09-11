@@ -7,10 +7,7 @@ import (
 	contracts "github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/main/contracts"
 )
 
-func NewDeleteTrafficSourceFactory(trafficSourceRepository repositories.TrafficSourceRepository) contracts.Controller {
-	deleteTrafficSourceUseCase := trafficSourceUseCases.NewDeleteTrafficSourceUseCase(
-		trafficSourceRepository,
-	)
-
-	return trafficSourceControllers.NewDeleteTrafficSourceController(deleteTrafficSourceUseCase)
+func NewListByIdFactory(trafficSourceRepository repositories.TrafficSourceRepository) contracts.Controller {
+	listByIdUseCase := trafficSourceUseCases.NewListByIdUseCase(trafficSourceRepository)
+	return trafficSourceControllers.NewListByIdController(listByIdUseCase)
 }
