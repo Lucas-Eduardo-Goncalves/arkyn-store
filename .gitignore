@@ -1,0 +1,21 @@
+# Binaries
+/arkyn-store
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Test / coverage artifacts
+*.test
+*.out
+coverage.*
+
+# Env files
+.env
+.env.local
+.env.development
+.env.production
+
+# OS / editor
+.DS_Store
+.idea/
