@@ -44,6 +44,18 @@ func (t *UpdateUseCase) Handle(input *UpdateInput) (*entities.TrafficSource, err
 		return nil, domainErrors.Invalid("You aren't traffic source owner.")
 	}
 
+	if input.TrafficDomain != nil && *input.TrafficDomain != trafficSource.TrafficDomain {
+		existingByDomain, err := t.trafficSourceRepository.FindByDomain(input.UserId, *input.TrafficDomain)
+
+		if err != nil {
+			return nil, err
+		}
+
+		if existingByDomain != nil {
+			return nil, domainErrors.AlreadyExists("There is already a traffic source for this domain.")
+		}
+	}
+
 	trafficSource.Update(
 		&entities.UpdateTrafficSourceInput{Name: input.Name, TrafficDomain: input.TrafficDomain},
 		t.dateGenerator,
