@@ -5,6 +5,8 @@ import (
 	"net/http"
 
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/entities"
+	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/infra/adapters"
+	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/main/middlewares"
 )
 
 type listUseCase interface {
@@ -20,7 +22,12 @@ func NewListController(listUseCase listUseCase) *ListController {
 }
 
 func (c *ListController) Handle(w http.ResponseWriter, r *http.Request) error {
-	var userId string = "1"
+	userId, ok := middlewares.GetUserId(r)
+
+	if !ok {
+		return adapters.NewBadRequest("Invalid user ID")
+	}
+
 	trafficSources, err := c.listUseCase.Handle(userId)
 
 	if err != nil {

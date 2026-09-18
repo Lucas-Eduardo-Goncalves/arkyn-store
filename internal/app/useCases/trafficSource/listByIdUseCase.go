@@ -14,7 +14,7 @@ func NewListByIdUseCase(trafficSourceRepository repositories.TrafficSourceReposi
 	return &ListByIdUseCase{trafficSourceRepository: trafficSourceRepository}
 }
 
-func (t *ListByIdUseCase) Handle(trafficSourceId string) (*entities.TrafficSource, error) {
+func (t *ListByIdUseCase) Handle(trafficSourceId string, userId string) (*entities.TrafficSource, error) {
 	trafficSource, err := t.trafficSourceRepository.FindById(trafficSourceId)
 
 	if err != nil {
@@ -23,6 +23,10 @@ func (t *ListByIdUseCase) Handle(trafficSourceId string) (*entities.TrafficSourc
 
 	if trafficSource == nil {
 		return nil, domainErrors.NotFound("Traffic source not found")
+	}
+
+	if trafficSource.UserId != userId {
+		return nil, domainErrors.Invalid("You aren't traffic source owner")
 	}
 
 	return trafficSource, nil

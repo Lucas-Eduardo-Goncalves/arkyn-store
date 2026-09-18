@@ -5,10 +5,12 @@ import (
 	"net/http"
 
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/entities"
+	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/infra/adapters"
+	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/main/middlewares"
 )
 
 type listByIdUseCase interface {
-	Handle(trafficSourceId string) (*entities.TrafficSource, error)
+	Handle(trafficSourceId string, userId string) (*entities.TrafficSource, error)
 }
 
 type ListByIdController struct {
@@ -21,7 +23,13 @@ func NewListByIdController(listByIdUseCase listByIdUseCase) *ListByIdController 
 
 func (c *ListByIdController) Handle(w http.ResponseWriter, r *http.Request) error {
 	trafficSourceId := r.PathValue("trafficSourceId")
-	trafficSource, err := c.listByIdUseCase.Handle(trafficSourceId)
+	userId, ok := middlewares.GetUserId(r)
+
+	if !ok {
+		return adapters.NewBadRequest("Invalid user ID")
+	}
+
+	trafficSource, err := c.listByIdUseCase.Handle(trafficSourceId, userId)
 
 	if err != nil {
 		return err

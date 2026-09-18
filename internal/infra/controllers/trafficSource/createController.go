@@ -7,6 +7,7 @@ import (
 	trafficSourceUseCases "github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/app/useCases/trafficSource"
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/entities"
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/infra/adapters"
+	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/main/middlewares"
 	"github.com/go-playground/validator/v10"
 )
 
@@ -29,7 +30,11 @@ type createRequest struct {
 
 func (c *CreateController) Handle(w http.ResponseWriter, r *http.Request) error {
 	var request createRequest
-	var userId string = "1"
+	userId, ok := middlewares.GetUserId(r)
+
+	if !ok {
+		return adapters.NewBadRequest("Invalid user ID")
+	}
 
 	decoder := json.NewDecoder(r.Body)
 	decoder.DisallowUnknownFields()

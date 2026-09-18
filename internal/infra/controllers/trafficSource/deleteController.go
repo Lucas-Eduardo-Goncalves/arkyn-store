@@ -2,6 +2,9 @@ package trafficSourceControllers
 
 import (
 	"net/http"
+
+	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/infra/adapters"
+	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/main/middlewares"
 )
 
 type deleteUseCase interface {
@@ -18,7 +21,11 @@ func NewDeleteController(deleteUseCase deleteUseCase) *DeleteController {
 
 func (c *DeleteController) Handle(w http.ResponseWriter, r *http.Request) error {
 	trafficSourceId := r.PathValue("trafficSourceId")
-	var userId string = "1"
+	userId, ok := middlewares.GetUserId(r)
+
+	if !ok {
+		return adapters.NewBadRequest("Invalid user ID")
+	}
 
 	err := c.deleteUseCase.Handle(userId, trafficSourceId)
 
