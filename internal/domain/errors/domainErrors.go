@@ -7,6 +7,7 @@ const (
 	KindAlreadyExists
 	KindInvalidInput
 	KindConflict
+	KindForbidden
 )
 
 type DomainError struct {
@@ -30,4 +31,8 @@ func Invalid(message string) error {
 
 func Conflict(message string) error {
 	return &DomainError{Kind: KindConflict, Message: message}
+}
+
+func Forbidden(message string) error {
+	return &DomainError{Kind: KindForbidden, Message: message}
 }

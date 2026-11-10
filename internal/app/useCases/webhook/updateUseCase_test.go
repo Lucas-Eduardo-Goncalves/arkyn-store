@@ -1,0 +1,289 @@
+package webhookUseCases_test
+
+import (
+	"errors"
+	"testing"
+	"time"
+
+	webhookUseCases "github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/app/useCases/webhook"
+	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/constants"
+	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/entities"
+	domainErrors "github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/errors"
+)
+
+func TestUpdateUseCase_Handle_Success(t *testing.T) {
+	webhookRepository := newFakeWebhookRepository()
+	originalUpdatedAt := time.Date(2023, 1, 1, 12, 0, 0, 0, time.UTC)
+	webhookRepository.Create(&entities.Webhook{
+		ID:              "wh-1",
+		TenantId:        "tenant-1",
+		TrafficSourceId: "ts-1",
+		Level:           constants.WebhookLevelInfo,
+		Type:            constants.WebhookTypeEmail,
+		Value:           "old-value",
+		UpdatedAt:       originalUpdatedAt,
+	})
+
+	fakeNow := time.Date(2024, 1, 1, 12, 0, 0, 0, time.UTC)
+	newValue := "new-value"
+
+	useCase := webhookUseCases.NewUpdateUseCase(webhookRepository, fakeDateGenerator{now: fakeNow})
+
+	result, err := useCase.Handle(&webhookUseCases.UpdateInput{
+		Value:     &newValue,
+		TenantId:  "tenant-1",
+		WebhookId: "wh-1",
+	})
+
+	if err != nil {
+		t.Fatalf("expected no error, got %v", err)
+	}
+
+	if result.Value != newValue {
+		t.Errorf("Value = %q, expected %q", result.Value, newValue)
+	}
+
+	if result.TenantId != "tenant-1" {
+		t.Errorf("TenantId = %q, expected %q (should never change)", result.TenantId, "tenant-1")
+	}
+
+	if !result.UpdatedAt.Equal(fakeNow) {
+		t.Errorf("UpdatedAt = %v, expected %v", result.UpdatedAt, fakeNow)
+	}
+
+	persisted, _ := webhookRepository.FindById("tenant-1", "wh-1")
+
+	if persisted.Value != newValue {
+		t.Errorf("persisted Value = %q, expected %q", persisted.Value, newValue)
+	}
+}
+
+func TestUpdateUseCase_Handle_WebhookNotFound(t *testing.T) {
+	webhookRepository := newFakeWebhookRepository()
+
+	useCase := webhookUseCases.NewUpdateUseCase(webhookRepository, fakeDateGenerator{now: time.Now()})
+
+	newValue := "new-value"
+
+	_, err := useCase.Handle(&webhookUseCases.UpdateInput{
+		Value:     &newValue,
+		TenantId:  "tenant-1",
+		WebhookId: "does-not-exist",
+	})
+
+	var domainErr *domainErrors.DomainError
+
+	if !errors.As(err, &domainErr) {
+		t.Fatalf("expected a domainErrors.DomainError, got %v", err)
+	}
+
+	if domainErr.Kind != domainErrors.KindNotFound {
+		t.Errorf("Kind = %v, expected %v", domainErr.Kind, domainErrors.KindNotFound)
+	}
+}
+
+// The webhook exists, but in another tenant: it must look exactly like it
+// doesn't exist, and must not be changed.
+func TestUpdateUseCase_Handle_OtherTenant(t *testing.T) {
+	webhookRepository := newFakeWebhookRepository()
+	webhookRepository.Create(&entities.Webhook{
+		ID:              "wh-1",
+		TenantId:        "tenant-2",
+		TrafficSourceId: "ts-1",
+		Value:           "old-value",
+	})
+
+	useCase := webhookUseCases.NewUpdateUseCase(webhookRepository, fakeDateGenerator{now: time.Now()})
+
+	newValue := "new-value"
+
+	_, err := useCase.Handle(&webhookUseCases.UpdateInput{
+		Value:     &newValue,
+		TenantId:  "tenant-1",
+		WebhookId: "wh-1",
+	})
+
+	var domainErr *domainErrors.DomainError
+
+	if !errors.As(err, &domainErr) {
+		t.Fatalf("expected a domainErrors.DomainError, got %v", err)
+	}
+
+	if domainErr.Kind != domainErrors.KindNotFound {
+		t.Errorf("Kind = %v, expected %v", domainErr.Kind, domainErrors.KindNotFound)
+	}
+
+	stillOld, _ := webhookRepository.FindById("tenant-2", "wh-1")
+
+	if stillOld.Value != "old-value" {
+		t.Errorf("Value = %q, expected %q (should not have changed)", stillOld.Value, "old-value")
+	}
+}
+
+// Regression test for the self-conflict bug: updating a webhook without
+// touching Level/Type must never collide with itself.
+func TestUpdateUseCase_Handle_ValueOnlyChange_DoesNotConflictWithItself(t *testing.T) {
+	webhookRepository := newFakeWebhookRepository()
+	webhookRepository.Create(&entities.Webhook{
+		ID:              "wh-1",
+		TenantId:        "tenant-1",
+		TrafficSourceId: "ts-1",
+		Level:           constants.WebhookLevelInfo,
+		Type:            constants.WebhookTypeEmail,
+		Value:           "old-value",
+	})
+
+	useCase := webhookUseCases.NewUpdateUseCase(webhookRepository, fakeDateGenerator{now: time.Now()})
+
+	newValue := "new-value"
+
+	_, err := useCase.Handle(&webhookUseCases.UpdateInput{
+		Value:     &newValue,
+		TenantId:  "tenant-1",
+		WebhookId: "wh-1",
+	})
+
+	if err != nil {
+		t.Fatalf("expected no error when Level/Type don't change, got %v", err)
+	}
+}
+
+// Same regression, but resending the same Level/Type explicitly instead of
+// omitting them.
+func TestUpdateUseCase_Handle_SameLevelAndType_DoesNotConflictWithItself(t *testing.T) {
+	webhookRepository := newFakeWebhookRepository()
+	webhookRepository.Create(&entities.Webhook{
+		ID:              "wh-1",
+		TenantId:        "tenant-1",
+		TrafficSourceId: "ts-1",
+		Level:           constants.WebhookLevelInfo,
+		Type:            constants.WebhookTypeEmail,
+	})
+
+	useCase := webhookUseCases.NewUpdateUseCase(webhookRepository, fakeDateGenerator{now: time.Now()})
+
+	sameLevel := constants.WebhookLevelInfo
+	sameType := constants.WebhookTypeEmail
+
+	_, err := useCase.Handle(&webhookUseCases.UpdateInput{
+		Level:     &sameLevel,
+		Type:      &sameType,
+		TenantId:  "tenant-1",
+		WebhookId: "wh-1",
+	})
+
+	if err != nil {
+		t.Fatalf("expected no error when resending the same Level/Type, got %v", err)
+	}
+}
+
+func TestUpdateUseCase_Handle_AlreadyExists(t *testing.T) {
+	webhookRepository := newFakeWebhookRepository()
+	webhookRepository.Create(&entities.Webhook{
+		ID:              "wh-1",
+		TenantId:        "tenant-1",
+		TrafficSourceId: "ts-1",
+		Level:           constants.WebhookLevelInfo,
+		Type:            constants.WebhookTypeEmail,
+	})
+	webhookRepository.Create(&entities.Webhook{
+		ID:              "wh-2",
+		TenantId:        "tenant-1",
+		TrafficSourceId: "ts-1",
+		Level:           constants.WebhookLevelInfo,
+		Type:            constants.WebhookTypeSms,
+	})
+
+	useCase := webhookUseCases.NewUpdateUseCase(webhookRepository, fakeDateGenerator{now: time.Now()})
+
+	takenType := constants.WebhookTypeSms
+
+	_, err := useCase.Handle(&webhookUseCases.UpdateInput{
+		Type:      &takenType, // wh-1 tries to take wh-2's (Level, Type)
+		TenantId:  "tenant-1",
+		WebhookId: "wh-1",
+	})
+
+	var domainErr *domainErrors.DomainError
+
+	if !errors.As(err, &domainErr) {
+		t.Fatalf("expected a domainErrors.DomainError, got %v", err)
+	}
+
+	if domainErr.Kind != domainErrors.KindAlreadyExists {
+		t.Errorf("Kind = %v, expected %v", domainErr.Kind, domainErrors.KindAlreadyExists)
+	}
+
+	stillOld, _ := webhookRepository.FindById("tenant-1", "wh-1")
+
+	if stillOld.Type != constants.WebhookTypeEmail {
+		t.Errorf("Type = %q, expected %q (should not have changed)", stillOld.Type, constants.WebhookTypeEmail)
+	}
+}
+
+func TestUpdateUseCase_Handle_WebhookFindByIdFailure(t *testing.T) {
+	webhookRepository := newFakeWebhookRepository()
+	webhookRepository.forcedFindByIdErr = errors.New("repository failure")
+
+	useCase := webhookUseCases.NewUpdateUseCase(webhookRepository, fakeDateGenerator{now: time.Now()})
+
+	newValue := "new-value"
+
+	_, err := useCase.Handle(&webhookUseCases.UpdateInput{
+		Value:     &newValue,
+		TenantId:  "tenant-1",
+		WebhookId: "wh-1",
+	})
+
+	if !errors.Is(err, webhookRepository.forcedFindByIdErr) {
+		t.Errorf("err = %v, expected %v", err, webhookRepository.forcedFindByIdErr)
+	}
+}
+
+func TestUpdateUseCase_Handle_FindByLevelFailure(t *testing.T) {
+	webhookRepository := newFakeWebhookRepository()
+	webhookRepository.Create(&entities.Webhook{
+		ID:              "wh-1",
+		TenantId:        "tenant-1",
+		TrafficSourceId: "ts-1",
+		Level:           constants.WebhookLevelInfo,
+		Type:            constants.WebhookTypeEmail,
+	})
+	webhookRepository.forcedFindByLevelErr = errors.New("repository failure")
+
+	useCase := webhookUseCases.NewUpdateUseCase(webhookRepository, fakeDateGenerator{now: time.Now()})
+
+	// Type must actually change here -- if Level/Type stayed the same, the
+	// duplicate check (and this forced failure) would never even run.
+	newType := constants.WebhookTypeSms
+
+	_, err := useCase.Handle(&webhookUseCases.UpdateInput{
+		Type:      &newType,
+		TenantId:  "tenant-1",
+		WebhookId: "wh-1",
+	})
+
+	if !errors.Is(err, webhookRepository.forcedFindByLevelErr) {
+		t.Errorf("err = %v, expected %v", err, webhookRepository.forcedFindByLevelErr)
+	}
+}
+
+func TestUpdateUseCase_Handle_UpdateFailure(t *testing.T) {
+	webhookRepository := newFakeWebhookRepository()
+	webhookRepository.Create(&entities.Webhook{ID: "wh-1", TenantId: "tenant-1", TrafficSourceId: "ts-1"})
+	webhookRepository.forcedUpdateErr = errors.New("failed to persist")
+
+	useCase := webhookUseCases.NewUpdateUseCase(webhookRepository, fakeDateGenerator{now: time.Now()})
+
+	newValue := "new-value"
+
+	_, err := useCase.Handle(&webhookUseCases.UpdateInput{
+		Value:     &newValue,
+		TenantId:  "tenant-1",
+		WebhookId: "wh-1",
+	})
+
+	if !errors.Is(err, webhookRepository.forcedUpdateErr) {
+		t.Errorf("err = %v, expected %v", err, webhookRepository.forcedUpdateErr)
+	}
+}

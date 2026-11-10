@@ -2,19 +2,19 @@ package trafficSourceUseCases
 
 import (
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/entities"
-	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/repositories"
+	domainRepositories "github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/repositories"
 )
 
 type ListUseCase struct {
-	trafficSourceRepository repositories.TrafficSourceRepository
+	trafficSourceRepository domainRepositories.TrafficSourceRepository
 }
 
-func NewListUseCase(trafficSourceRepository repositories.TrafficSourceRepository) *ListUseCase {
+func NewListUseCase(trafficSourceRepository domainRepositories.TrafficSourceRepository) *ListUseCase {
 	return &ListUseCase{trafficSourceRepository: trafficSourceRepository}
 }
 
-func (t *ListUseCase) Handle(userId string) ([]*entities.TrafficSource, error) {
-	trafficSources, err := t.trafficSourceRepository.FindAll(userId)
+func (u *ListUseCase) Handle(tenantId string) ([]*entities.TrafficSource, error) {
+	trafficSources, err := u.trafficSourceRepository.FindAll(tenantId)
 
 	if err != nil {
 		return nil, err

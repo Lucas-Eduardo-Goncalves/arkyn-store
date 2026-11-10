@@ -8,15 +8,15 @@ import (
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/entities"
 )
 
-func TestListUseCase_Handle_ReturnsOnlyOwnedByUser(t *testing.T) {
+func TestListUseCase_Handle_ReturnsOnlyFromTenant(t *testing.T) {
 	repository := newFakeTrafficSourceRepository()
-	repository.Create(&entities.TrafficSource{ID: "ts-1", UserId: "user-1", Name: "Google Ads"})
-	repository.Create(&entities.TrafficSource{ID: "ts-2", UserId: "user-1", Name: "Meta Ads"})
-	repository.Create(&entities.TrafficSource{ID: "ts-3", UserId: "user-2", Name: "TikTok Ads"})
+	repository.Create(&entities.TrafficSource{ID: "ts-1", TenantId: "tenant-1", Name: "Google Ads"})
+	repository.Create(&entities.TrafficSource{ID: "ts-2", TenantId: "tenant-1", Name: "Meta Ads"})
+	repository.Create(&entities.TrafficSource{ID: "ts-3", TenantId: "tenant-2", Name: "TikTok Ads"})
 
 	useCase := trafficSourceUseCases.NewListUseCase(repository)
 
-	result, err := useCase.Handle("user-1")
+	result, err := useCase.Handle("tenant-1")
 
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
@@ -27,17 +27,19 @@ func TestListUseCase_Handle_ReturnsOnlyOwnedByUser(t *testing.T) {
 	}
 
 	for _, trafficSource := range result {
-		if trafficSource.UserId != "user-1" {
-			t.Errorf("got a traffic source belonging to %q, expected only user-1's", trafficSource.UserId)
+		if trafficSource.TenantId != "tenant-1" {
+			t.Errorf("got a traffic source belonging to %q, expected only tenant-1's", trafficSource.TenantId)
 		}
 	}
 }
 
 func TestListUseCase_Handle_NoTrafficSources(t *testing.T) {
 	repository := newFakeTrafficSourceRepository()
+	repository.Create(&entities.TrafficSource{ID: "ts-1", TenantId: "tenant-2"})
+
 	useCase := trafficSourceUseCases.NewListUseCase(repository)
 
-	result, err := useCase.Handle("user-1")
+	result, err := useCase.Handle("tenant-1")
 
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
@@ -54,7 +56,7 @@ func TestListUseCase_Handle_RepositoryFailure(t *testing.T) {
 
 	useCase := trafficSourceUseCases.NewListUseCase(repository)
 
-	_, err := useCase.Handle("user-1")
+	_, err := useCase.Handle("tenant-1")
 
 	if !errors.Is(err, repository.forcedFindAllErr) {
 		t.Errorf("err = %v, expected %v", err, repository.forcedFindAllErr)

@@ -30,17 +30,17 @@ type createRequest struct {
 
 func (c *CreateController) Handle(w http.ResponseWriter, r *http.Request) error {
 	var request createRequest
-	userId, ok := middlewares.GetUserId(r)
+	tenantId, ok := middlewares.GetTenantId(r)
 
 	if !ok {
-		return adapters.NewBadRequest("Invalid user ID")
+		return adapters.NewUnauthorized("invalid tenant id")
 	}
 
 	decoder := json.NewDecoder(r.Body)
 	decoder.DisallowUnknownFields()
 
 	if err := decoder.Decode(&request); err != nil {
-		return adapters.NewBadRequest("Invalid request body")
+		return adapters.NewBadRequest("invalid request body")
 	}
 
 	if err := validator.New().Struct(request); err != nil {
@@ -50,7 +50,7 @@ func (c *CreateController) Handle(w http.ResponseWriter, r *http.Request) error 
 	trafficSource, err := c.createUseCase.Handle(&trafficSourceUseCases.CreateInput{
 		Name:          request.Name,
 		TrafficDomain: request.TrafficDomain,
-		UserId:        userId,
+		TenantId:      tenantId,
 	})
 
 	if err != nil {

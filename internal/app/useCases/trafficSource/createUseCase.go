@@ -4,23 +4,23 @@ import (
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/entities"
 	domainErrors "github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/errors"
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/providers"
-	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/repositories"
+	domainRepositories "github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/repositories"
 )
 
 type CreateUseCase struct {
-	trafficSourceRepository repositories.TrafficSourceRepository
+	trafficSourceRepository domainRepositories.TrafficSourceRepository
 	dateGenerator           providers.DateGenerator
 	uuidGenerator           providers.UuidGenerator
 }
 
 type CreateInput struct {
 	Name          string
-	UserId        string
+	TenantId      string
 	TrafficDomain string
 }
 
 func NewCreateUseCase(
-	trafficSourceRepository repositories.TrafficSourceRepository,
+	trafficSourceRepository domainRepositories.TrafficSourceRepository,
 	dateGenerator providers.DateGenerator,
 	uuidGenerator providers.UuidGenerator,
 ) *CreateUseCase {
@@ -31,27 +31,27 @@ func NewCreateUseCase(
 	}
 }
 
-func (t *CreateUseCase) Handle(input *CreateInput) (*entities.TrafficSource, error) {
-	trafficSourceByDomain, err := t.trafficSourceRepository.FindByDomain(input.UserId, input.TrafficDomain)
+func (u *CreateUseCase) Handle(input *CreateInput) (*entities.TrafficSource, error) {
+	trafficSourceByDomain, err := u.trafficSourceRepository.FindByDomain(input.TenantId, input.TrafficDomain)
 
 	if err != nil {
 		return nil, err
 	}
 
 	if trafficSourceByDomain != nil {
-		return nil, domainErrors.AlreadyExists("There is already a traffic source for this domain.")
+		return nil, domainErrors.AlreadyExists("there is already a traffic source for this domain")
 	}
 
 	trafficSource := entities.NewTrafficSource(
-		&entities.NewTrafficSourceInput{Name: input.Name, UserId: input.UserId, TrafficDomain: input.TrafficDomain},
-		t.uuidGenerator,
-		t.dateGenerator,
+		&entities.NewTrafficSourceInput{Name: input.Name, TenantId: input.TenantId, TrafficDomain: input.TrafficDomain},
+		u.uuidGenerator,
+		u.dateGenerator,
 	)
 
-	_, createRepositoryErr := t.trafficSourceRepository.Create(trafficSource)
+	err = u.trafficSourceRepository.Create(trafficSource)
 
-	if createRepositoryErr != nil {
-		return nil, createRepositoryErr
+	if err != nil {
+		return nil, err
 	}
 
 	return trafficSource, nil

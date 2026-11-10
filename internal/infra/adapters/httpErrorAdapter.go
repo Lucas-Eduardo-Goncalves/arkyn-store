@@ -58,6 +58,8 @@ func toHttpError(err error) *HttpError {
 			return NewConflict(domainErr.Message)
 		case domainErrors.KindInvalidInput:
 			return NewBadRequest(domainErr.Message)
+		case domainErrors.KindForbidden:
+			return NewForbidden(domainErr.Message)
 		}
 	}
 

@@ -2,35 +2,33 @@ package trafficSourceUseCases
 
 import (
 	domainErrors "github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/errors"
-	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/repositories"
+	domainRepositories "github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/repositories"
 )
 
 type DeleteUseCase struct {
-	trafficSourceRepository repositories.TrafficSourceRepository
+	trafficSourceRepository domainRepositories.TrafficSourceRepository
 }
 
 func NewDeleteUseCase(
-	trafficSourceRepository repositories.TrafficSourceRepository,
+	trafficSourceRepository domainRepositories.TrafficSourceRepository,
 ) *DeleteUseCase {
-	return &DeleteUseCase{trafficSourceRepository: trafficSourceRepository}
+	return &DeleteUseCase{
+		trafficSourceRepository: trafficSourceRepository,
+	}
 }
 
-func (t *DeleteUseCase) Handle(userId string, trafficSourceId string) error {
-	trafficSource, err := t.trafficSourceRepository.FindById(trafficSourceId)
+func (u *DeleteUseCase) Handle(tenantId string, trafficSourceId string) error {
+	trafficSource, err := u.trafficSourceRepository.FindById(tenantId, trafficSourceId)
 
 	if err != nil {
 		return err
 	}
 
 	if trafficSource == nil {
-		return domainErrors.NotFound("Traffic source not found.")
+		return domainErrors.NotFound("traffic source not found")
 	}
 
-	if trafficSource.UserId != userId {
-		return domainErrors.Invalid("You aren't traffic source owner.")
-	}
-
-	err = t.trafficSourceRepository.Delete(trafficSource)
+	err = u.trafficSourceRepository.Delete(trafficSource)
 
 	if err != nil {
 		return err

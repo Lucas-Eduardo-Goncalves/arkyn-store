@@ -12,7 +12,7 @@ type TrafficSource struct {
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
 	TrafficDomain string
-	UserId        string
+	TenantId      string
 }
 
 type RestoreTrafficSourceInput struct {
@@ -21,7 +21,7 @@ type RestoreTrafficSourceInput struct {
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
 	TrafficDomain string
-	UserId        string
+	TenantId      string
 }
 
 type ResponseTrafficSource struct {
@@ -34,7 +34,7 @@ type ResponseTrafficSource struct {
 
 type NewTrafficSourceInput struct {
 	Name          string
-	UserId        string
+	TenantId      string
 	TrafficDomain string
 }
 
@@ -57,7 +57,7 @@ func NewTrafficSource(
 		CreatedAt:     date,
 		UpdatedAt:     date,
 		TrafficDomain: input.TrafficDomain,
-		UserId:        input.UserId,
+		TenantId:      input.TenantId,
 	}
 }
 
@@ -68,7 +68,7 @@ func RestoreTrafficSource(input *RestoreTrafficSourceInput) *TrafficSource {
 		CreatedAt:     input.CreatedAt,
 		UpdatedAt:     input.UpdatedAt,
 		TrafficDomain: input.TrafficDomain,
-		UserId:        input.UserId,
+		TenantId:      input.TenantId,
 	}
 }
 

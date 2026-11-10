@@ -11,16 +11,17 @@ import (
 
 func TestDeleteUseCase_Handle_Success(t *testing.T) {
 	repository := newFakeTrafficSourceRepository()
-	repository.Create(&entities.TrafficSource{ID: "ts-1", UserId: "user-1"})
+	repository.Create(&entities.TrafficSource{ID: "ts-1", TenantId: "tenant-1"})
 
 	useCase := trafficSourceUseCases.NewDeleteUseCase(repository)
-	err := useCase.Handle("user-1", "ts-1")
+
+	err := useCase.Handle("tenant-1", "ts-1")
 
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
 	}
 
-	deleted, _ := repository.FindById("ts-1")
+	deleted, _ := repository.FindById("tenant-1", "ts-1")
 
 	if deleted != nil {
 		t.Error("expected traffic source to be deleted, but it still exists")
@@ -31,7 +32,7 @@ func TestDeleteUseCase_Handle_NotFound(t *testing.T) {
 	repository := newFakeTrafficSourceRepository()
 	useCase := trafficSourceUseCases.NewDeleteUseCase(repository)
 
-	err := useCase.Handle("user-1", "does-not-exist")
+	err := useCase.Handle("tenant-1", "does-not-exist")
 
 	var domainErr *domainErrors.DomainError
 
@@ -44,13 +45,15 @@ func TestDeleteUseCase_Handle_NotFound(t *testing.T) {
 	}
 }
 
-func TestDeleteUseCase_Handle_NotOwner(t *testing.T) {
+// The traffic source exists, but in another tenant: it must look exactly
+// like it doesn't exist, and must not be deleted.
+func TestDeleteUseCase_Handle_OtherTenant(t *testing.T) {
 	repository := newFakeTrafficSourceRepository()
-	repository.Create(&entities.TrafficSource{ID: "ts-1", UserId: "user-2"})
+	repository.Create(&entities.TrafficSource{ID: "ts-1", TenantId: "tenant-2"})
 
 	useCase := trafficSourceUseCases.NewDeleteUseCase(repository)
 
-	err := useCase.Handle("user-1", "ts-1")
+	err := useCase.Handle("tenant-1", "ts-1")
 
 	var domainErr *domainErrors.DomainError
 
@@ -58,26 +61,40 @@ func TestDeleteUseCase_Handle_NotOwner(t *testing.T) {
 		t.Fatalf("expected a domainErrors.DomainError, got %v", err)
 	}
 
-	if domainErr.Kind != domainErrors.KindInvalidInput {
-		t.Errorf("Kind = %v, expected %v", domainErr.Kind, domainErrors.KindInvalidInput)
+	if domainErr.Kind != domainErrors.KindNotFound {
+		t.Errorf("Kind = %v, expected %v", domainErr.Kind, domainErrors.KindNotFound)
 	}
 
-	stillThere, _ := repository.FindById("ts-1")
+	stillThere, _ := repository.FindById("tenant-2", "ts-1")
 
 	if stillThere == nil {
-		t.Error("expected traffic source to still exist, but it was deleted")
+		t.Error("expected traffic source to still exist in its own tenant, but it was deleted")
 	}
 }
 
-func TestDeleteUseCase_Handle_RepositoryFailure(t *testing.T) {
+func TestDeleteUseCase_Handle_FindByIdFailure(t *testing.T) {
 	repository := newFakeTrafficSourceRepository()
 	repository.forcedFindByIdErr = errors.New("repository failure")
 
 	useCase := trafficSourceUseCases.NewDeleteUseCase(repository)
 
-	err := useCase.Handle("user-1", "ts-1")
+	err := useCase.Handle("tenant-1", "ts-1")
 
 	if !errors.Is(err, repository.forcedFindByIdErr) {
 		t.Errorf("err = %v, expected %v", err, repository.forcedFindByIdErr)
+	}
+}
+
+func TestDeleteUseCase_Handle_DeleteFailure(t *testing.T) {
+	repository := newFakeTrafficSourceRepository()
+	repository.Create(&entities.TrafficSource{ID: "ts-1", TenantId: "tenant-1"})
+	repository.forcedDeleteErr = errors.New("failed to delete")
+
+	useCase := trafficSourceUseCases.NewDeleteUseCase(repository)
+
+	err := useCase.Handle("tenant-1", "ts-1")
+
+	if !errors.Is(err, repository.forcedDeleteErr) {
+		t.Errorf("err = %v, expected %v", err, repository.forcedDeleteErr)
 	}
 }

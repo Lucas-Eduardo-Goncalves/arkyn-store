@@ -9,16 +9,44 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/infra/database"
+	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/infra/gateways"
+	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/infra/repositories"
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/main/routes"
 )
 
 func main() {
+	db, err := database.NewSQliteConnection("arkyn.db")
+
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	if err := database.Migrate(db); err != nil {
+		log.Fatal(err)
+	}
+
 	mux := http.NewServeMux()
 
-	routes.RegisterTrafficSourceRoutes(mux)
+	trafficSourceRepository := repositories.NewTrafficSourceGormRepository(db)
+	webhookRepository := repositories.NewWebhookGormRepository(db)
+	authGateway := &gateways.MockAuthGateway{}
+
+	routes.RegisterTrafficSourceRoutes(
+		mux,
+		trafficSourceRepository,
+		authGateway,
+	)
+
+	routes.RegisterWebhookRoutes(
+		mux,
+		trafficSourceRepository,
+		webhookRepository,
+		authGateway,
+	)
 
 	httpServer := &http.Server{
-		Addr:         ":8080",
+		Addr:         ":8082",
 		Handler:      mux,
 		ReadTimeout:  20 * time.Second,
 		WriteTimeout: 20 * time.Second,
@@ -31,7 +59,7 @@ func main() {
 		}
 	}()
 
-	log.Println("Server running on port :8080")
+	log.Println("Server running on port :8082")
 
 	stop := make(chan os.Signal, 1)
 	signal.Notify(stop, os.Interrupt, syscall.SIGTERM)
@@ -45,6 +73,12 @@ func main() {
 
 	if err := httpServer.Shutdown(ctx); err != nil {
 		log.Println("graceful shutdown failed:", err)
+	}
+
+	sqlDB, err := db.DB()
+
+	if err == nil {
+		sqlDB.Close()
 	}
 
 	log.Println("Server stopped")

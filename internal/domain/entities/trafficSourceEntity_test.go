@@ -7,14 +7,6 @@ import (
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/entities"
 )
 
-type fakeDateGenerator struct {
-	now time.Time
-}
-
-func (f fakeDateGenerator) Now() time.Time {
-	return f.now
-}
-
 func TestTrafficSource_Update_OnlyName(t *testing.T) {
 	fakeNow := time.Date(2024, 1, 1, 12, 0, 0, 0, time.UTC)
 	originalUpdatedAt := time.Date(2023, 1, 1, 12, 0, 0, 0, time.UTC)
@@ -26,7 +18,7 @@ func TestTrafficSource_Update_OnlyName(t *testing.T) {
 		UpdatedAt:     originalUpdatedAt,
 	}
 
-	trafficSource.Update(&entities.UpdateTrafficSourceInput{Name: &newName}, fakeDateGenerator{now: fakeNow})
+	trafficSource.Update(&entities.UpdateTrafficSourceInput{Name: &newName}, &fakeDateGenerator{now: fakeNow})
 
 	if trafficSource.Name != newName {
 		t.Errorf("Name = %q, expected %q", trafficSource.Name, newName)
@@ -52,7 +44,7 @@ func TestTrafficSource_Update_OnlyDomain(t *testing.T) {
 		UpdatedAt:     originalUpdatedAt,
 	}
 
-	trafficSource.Update(&entities.UpdateTrafficSourceInput{TrafficDomain: &newDomain}, fakeDateGenerator{now: fakeNow})
+	trafficSource.Update(&entities.UpdateTrafficSourceInput{TrafficDomain: &newDomain}, &fakeDateGenerator{now: fakeNow})
 
 	if trafficSource.Name != "Old Name" {
 		t.Errorf("Name = %q, expected %q", trafficSource.Name, "Old Name")
@@ -79,7 +71,10 @@ func TestTrafficSource_Update_NameAndDomain(t *testing.T) {
 		UpdatedAt:     originalUpdatedAt,
 	}
 
-	trafficSource.Update(&entities.UpdateTrafficSourceInput{Name: &newName, TrafficDomain: &newDomain}, fakeDateGenerator{now: fakeNow})
+	trafficSource.Update(
+		&entities.UpdateTrafficSourceInput{Name: &newName, TrafficDomain: &newDomain},
+		&fakeDateGenerator{now: fakeNow},
+	)
 
 	if trafficSource.Name != newName {
 		t.Errorf("Name = %q, expected %q", trafficSource.Name, newName)
@@ -104,7 +99,7 @@ func TestTrafficSource_Update_NoFields(t *testing.T) {
 		UpdatedAt:     originalUpdatedAt,
 	}
 
-	trafficSource.Update(&entities.UpdateTrafficSourceInput{}, fakeDateGenerator{now: fakeNow})
+	trafficSource.Update(&entities.UpdateTrafficSourceInput{}, &fakeDateGenerator{now: fakeNow})
 
 	if trafficSource.Name != "Old Name" {
 		t.Errorf("Name = %q, expected %q", trafficSource.Name, "Old Name")

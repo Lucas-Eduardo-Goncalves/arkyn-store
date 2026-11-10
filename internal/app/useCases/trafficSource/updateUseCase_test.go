@@ -15,7 +15,7 @@ func TestUpdateUseCase_Handle_Success(t *testing.T) {
 	originalUpdatedAt := time.Date(2023, 1, 1, 12, 0, 0, 0, time.UTC)
 	repository.Create(&entities.TrafficSource{
 		ID:            "ts-1",
-		UserId:        "user-1",
+		TenantId:      "tenant-1",
 		Name:          "Old Name",
 		TrafficDomain: "old-domain.com",
 		UpdatedAt:     originalUpdatedAt,
@@ -28,7 +28,7 @@ func TestUpdateUseCase_Handle_Success(t *testing.T) {
 
 	result, err := useCase.Handle(&trafficSourceUseCases.UpdateInput{
 		Name:            &newName,
-		UserId:          "user-1",
+		TenantId:        "tenant-1",
 		TrafficSourceId: "ts-1",
 	})
 
@@ -44,11 +44,15 @@ func TestUpdateUseCase_Handle_Success(t *testing.T) {
 		t.Errorf("TrafficDomain = %q, expected %q (should stay unchanged)", result.TrafficDomain, "old-domain.com")
 	}
 
+	if result.TenantId != "tenant-1" {
+		t.Errorf("TenantId = %q, expected %q (should never change)", result.TenantId, "tenant-1")
+	}
+
 	if !result.UpdatedAt.Equal(fakeNow) {
 		t.Errorf("UpdatedAt = %v, expected %v", result.UpdatedAt, fakeNow)
 	}
 
-	persisted, _ := repository.FindById("ts-1")
+	persisted, _ := repository.FindById("tenant-1", "ts-1")
 
 	if persisted.Name != newName {
 		t.Errorf("persisted Name = %q, expected %q", persisted.Name, newName)
@@ -63,7 +67,7 @@ func TestUpdateUseCase_Handle_NotFound(t *testing.T) {
 
 	_, err := useCase.Handle(&trafficSourceUseCases.UpdateInput{
 		Name:            &newName,
-		UserId:          "user-1",
+		TenantId:        "tenant-1",
 		TrafficSourceId: "does-not-exist",
 	})
 
@@ -78,9 +82,11 @@ func TestUpdateUseCase_Handle_NotFound(t *testing.T) {
 	}
 }
 
-func TestUpdateUseCase_Handle_NotOwner(t *testing.T) {
+// The traffic source exists, but in another tenant: it must look exactly
+// like it doesn't exist, and must not be changed.
+func TestUpdateUseCase_Handle_OtherTenant(t *testing.T) {
 	repository := newFakeTrafficSourceRepository()
-	repository.Create(&entities.TrafficSource{ID: "ts-1", UserId: "user-2", Name: "Old Name"})
+	repository.Create(&entities.TrafficSource{ID: "ts-1", TenantId: "tenant-2", Name: "Old Name"})
 
 	useCase := trafficSourceUseCases.NewUpdateUseCase(repository, fakeDateGenerator{now: time.Now()})
 
@@ -88,7 +94,7 @@ func TestUpdateUseCase_Handle_NotOwner(t *testing.T) {
 
 	_, err := useCase.Handle(&trafficSourceUseCases.UpdateInput{
 		Name:            &newName,
-		UserId:          "user-1",
+		TenantId:        "tenant-1",
 		TrafficSourceId: "ts-1",
 	})
 
@@ -98,11 +104,11 @@ func TestUpdateUseCase_Handle_NotOwner(t *testing.T) {
 		t.Fatalf("expected a domainErrors.DomainError, got %v", err)
 	}
 
-	if domainErr.Kind != domainErrors.KindInvalidInput {
-		t.Errorf("Kind = %v, expected %v", domainErr.Kind, domainErrors.KindInvalidInput)
+	if domainErr.Kind != domainErrors.KindNotFound {
+		t.Errorf("Kind = %v, expected %v", domainErr.Kind, domainErrors.KindNotFound)
 	}
 
-	stillOld, _ := repository.FindById("ts-1")
+	stillOld, _ := repository.FindById("tenant-2", "ts-1")
 
 	if stillOld.Name != "Old Name" {
 		t.Errorf("Name = %q, expected %q (should not have changed)", stillOld.Name, "Old Name")
@@ -119,7 +125,7 @@ func TestUpdateUseCase_Handle_FindByIdFailure(t *testing.T) {
 
 	_, err := useCase.Handle(&trafficSourceUseCases.UpdateInput{
 		Name:            &newName,
-		UserId:          "user-1",
+		TenantId:        "tenant-1",
 		TrafficSourceId: "ts-1",
 	})
 
@@ -132,7 +138,7 @@ func TestUpdateUseCase_Handle_SameDomain_DoesNotConflict(t *testing.T) {
 	repository := newFakeTrafficSourceRepository()
 	repository.Create(&entities.TrafficSource{
 		ID:            "ts-1",
-		UserId:        "user-1",
+		TenantId:      "tenant-1",
 		TrafficDomain: "same-domain.com",
 	})
 
@@ -142,7 +148,7 @@ func TestUpdateUseCase_Handle_SameDomain_DoesNotConflict(t *testing.T) {
 
 	result, err := useCase.Handle(&trafficSourceUseCases.UpdateInput{
 		TrafficDomain:   &sameDomain,
-		UserId:          "user-1",
+		TenantId:        "tenant-1",
 		TrafficSourceId: "ts-1",
 	})
 
@@ -157,8 +163,8 @@ func TestUpdateUseCase_Handle_SameDomain_DoesNotConflict(t *testing.T) {
 
 func TestUpdateUseCase_Handle_DomainAlreadyExists(t *testing.T) {
 	repository := newFakeTrafficSourceRepository()
-	repository.Create(&entities.TrafficSource{ID: "ts-1", UserId: "user-1", TrafficDomain: "old-domain.com"})
-	repository.Create(&entities.TrafficSource{ID: "ts-2", UserId: "user-1", TrafficDomain: "taken-domain.com"})
+	repository.Create(&entities.TrafficSource{ID: "ts-1", TenantId: "tenant-1", TrafficDomain: "old-domain.com"})
+	repository.Create(&entities.TrafficSource{ID: "ts-2", TenantId: "tenant-1", TrafficDomain: "taken-domain.com"})
 
 	useCase := trafficSourceUseCases.NewUpdateUseCase(repository, fakeDateGenerator{now: time.Now()})
 
@@ -166,7 +172,7 @@ func TestUpdateUseCase_Handle_DomainAlreadyExists(t *testing.T) {
 
 	_, err := useCase.Handle(&trafficSourceUseCases.UpdateInput{
 		TrafficDomain:   &takenDomain,
-		UserId:          "user-1",
+		TenantId:        "tenant-1",
 		TrafficSourceId: "ts-1",
 	})
 
@@ -180,16 +186,42 @@ func TestUpdateUseCase_Handle_DomainAlreadyExists(t *testing.T) {
 		t.Errorf("Kind = %v, expected %v", domainErr.Kind, domainErrors.KindAlreadyExists)
 	}
 
-	stillOld, _ := repository.FindById("ts-1")
+	stillOld, _ := repository.FindById("tenant-1", "ts-1")
 
 	if stillOld.TrafficDomain != "old-domain.com" {
 		t.Errorf("TrafficDomain = %q, expected %q (should not have changed)", stillOld.TrafficDomain, "old-domain.com")
 	}
 }
 
+// The domain uniqueness rule is per tenant: a domain taken by another
+// organization must not block this update.
+func TestUpdateUseCase_Handle_DomainTakenInOtherTenant_DoesNotConflict(t *testing.T) {
+	repository := newFakeTrafficSourceRepository()
+	repository.Create(&entities.TrafficSource{ID: "ts-1", TenantId: "tenant-1", TrafficDomain: "old-domain.com"})
+	repository.Create(&entities.TrafficSource{ID: "ts-2", TenantId: "tenant-2", TrafficDomain: "taken-domain.com"})
+
+	useCase := trafficSourceUseCases.NewUpdateUseCase(repository, fakeDateGenerator{now: time.Now()})
+
+	takenDomain := "taken-domain.com"
+
+	result, err := useCase.Handle(&trafficSourceUseCases.UpdateInput{
+		TrafficDomain:   &takenDomain,
+		TenantId:        "tenant-1",
+		TrafficSourceId: "ts-1",
+	})
+
+	if err != nil {
+		t.Fatalf("expected no error when the domain is only taken in another tenant, got %v", err)
+	}
+
+	if result.TrafficDomain != takenDomain {
+		t.Errorf("TrafficDomain = %q, expected %q", result.TrafficDomain, takenDomain)
+	}
+}
+
 func TestUpdateUseCase_Handle_FindByDomainFailure(t *testing.T) {
 	repository := newFakeTrafficSourceRepository()
-	repository.Create(&entities.TrafficSource{ID: "ts-1", UserId: "user-1", TrafficDomain: "old-domain.com"})
+	repository.Create(&entities.TrafficSource{ID: "ts-1", TenantId: "tenant-1", TrafficDomain: "old-domain.com"})
 	repository.forcedFindByDomainErr = errors.New("repository failure")
 
 	useCase := trafficSourceUseCases.NewUpdateUseCase(repository, fakeDateGenerator{now: time.Now()})
@@ -198,7 +230,7 @@ func TestUpdateUseCase_Handle_FindByDomainFailure(t *testing.T) {
 
 	_, err := useCase.Handle(&trafficSourceUseCases.UpdateInput{
 		TrafficDomain:   &newDomain,
-		UserId:          "user-1",
+		TenantId:        "tenant-1",
 		TrafficSourceId: "ts-1",
 	})
 
@@ -209,7 +241,7 @@ func TestUpdateUseCase_Handle_FindByDomainFailure(t *testing.T) {
 
 func TestUpdateUseCase_Handle_UpdateFailure(t *testing.T) {
 	repository := newFakeTrafficSourceRepository()
-	repository.Create(&entities.TrafficSource{ID: "ts-1", UserId: "user-1", Name: "Old Name"})
+	repository.Create(&entities.TrafficSource{ID: "ts-1", TenantId: "tenant-1", Name: "Old Name"})
 	repository.forcedUpdateErr = errors.New("failed to persist")
 
 	useCase := trafficSourceUseCases.NewUpdateUseCase(repository, fakeDateGenerator{now: time.Now()})
@@ -218,7 +250,7 @@ func TestUpdateUseCase_Handle_UpdateFailure(t *testing.T) {
 
 	_, err := useCase.Handle(&trafficSourceUseCases.UpdateInput{
 		Name:            &newName,
-		UserId:          "user-1",
+		TenantId:        "tenant-1",
 		TrafficSourceId: "ts-1",
 	})
 

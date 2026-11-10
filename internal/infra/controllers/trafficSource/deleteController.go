@@ -8,7 +8,7 @@ import (
 )
 
 type deleteUseCase interface {
-	Handle(userId string, trafficSourceId string) error
+	Handle(tenantId string, trafficSourceId string) error
 }
 
 type DeleteController struct {
@@ -21,13 +21,13 @@ func NewDeleteController(deleteUseCase deleteUseCase) *DeleteController {
 
 func (c *DeleteController) Handle(w http.ResponseWriter, r *http.Request) error {
 	trafficSourceId := r.PathValue("trafficSourceId")
-	userId, ok := middlewares.GetUserId(r)
+	tenantId, ok := middlewares.GetTenantId(r)
 
 	if !ok {
-		return adapters.NewBadRequest("Invalid user ID")
+		return adapters.NewUnauthorized("invalid tenant id")
 	}
 
-	err := c.deleteUseCase.Handle(userId, trafficSourceId)
+	err := c.deleteUseCase.Handle(tenantId, trafficSourceId)
 
 	if err != nil {
 		return err

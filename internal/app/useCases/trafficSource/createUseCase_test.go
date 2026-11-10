@@ -23,7 +23,7 @@ func TestCreateUseCase_Handle_Success(t *testing.T) {
 
 	result, err := useCase.Handle(&trafficSourceUseCases.CreateInput{
 		Name:          "Google Ads",
-		UserId:        "user-1",
+		TenantId:      "tenant-1",
 		TrafficDomain: "google.com",
 	})
 
@@ -43,15 +43,15 @@ func TestCreateUseCase_Handle_Success(t *testing.T) {
 		t.Errorf("TrafficDomain = %q, expected %q", result.TrafficDomain, "google.com")
 	}
 
-	if result.UserId != "user-1" {
-		t.Errorf("UserId = %q, expected %q", result.UserId, "user-1")
+	if result.TenantId != "tenant-1" {
+		t.Errorf("TenantId = %q, expected %q", result.TenantId, "tenant-1")
 	}
 
 	if !result.CreatedAt.Equal(fakeNow) {
 		t.Errorf("CreatedAt = %v, expected %v", result.CreatedAt, fakeNow)
 	}
 
-	persisted, _ := repository.FindById(fakeId)
+	persisted, _ := repository.FindById("tenant-1", fakeId)
 
 	if persisted == nil {
 		t.Error("expected traffic source to be persisted in the repository, but it wasn't found")
@@ -60,7 +60,7 @@ func TestCreateUseCase_Handle_Success(t *testing.T) {
 
 func TestCreateUseCase_Handle_AlreadyExists(t *testing.T) {
 	repository := newFakeTrafficSourceRepository()
-	repository.Create(&entities.TrafficSource{ID: "ts-existing", UserId: "user-1", TrafficDomain: "google.com"})
+	repository.Create(&entities.TrafficSource{ID: "ts-existing", TenantId: "tenant-1", TrafficDomain: "google.com"})
 
 	useCase := trafficSourceUseCases.NewCreateUseCase(
 		repository,
@@ -70,7 +70,7 @@ func TestCreateUseCase_Handle_AlreadyExists(t *testing.T) {
 
 	result, err := useCase.Handle(&trafficSourceUseCases.CreateInput{
 		Name:          "Google Ads",
-		UserId:        "user-1",
+		TenantId:      "tenant-1",
 		TrafficDomain: "google.com",
 	})
 
@@ -88,10 +88,37 @@ func TestCreateUseCase_Handle_AlreadyExists(t *testing.T) {
 		t.Errorf("Kind = %v, expected %v", domainErr.Kind, domainErrors.KindAlreadyExists)
 	}
 
-	notCreated, _ := repository.FindById("ts-new")
+	notCreated, _ := repository.FindById("tenant-1", "ts-new")
 
 	if notCreated != nil {
 		t.Error("expected no new traffic source to be created")
+	}
+}
+
+// The domain uniqueness rule is per tenant: another organization using the
+// same domain must not block this one.
+func TestCreateUseCase_Handle_SameDomainInOtherTenant_Succeeds(t *testing.T) {
+	repository := newFakeTrafficSourceRepository()
+	repository.Create(&entities.TrafficSource{ID: "ts-other", TenantId: "tenant-2", TrafficDomain: "google.com"})
+
+	useCase := trafficSourceUseCases.NewCreateUseCase(
+		repository,
+		fakeDateGenerator{now: time.Now()},
+		fakeUuidGenerator{id: "ts-new"},
+	)
+
+	result, err := useCase.Handle(&trafficSourceUseCases.CreateInput{
+		Name:          "Google Ads",
+		TenantId:      "tenant-1",
+		TrafficDomain: "google.com",
+	})
+
+	if err != nil {
+		t.Fatalf("expected no error when the domain only exists in another tenant, got %v", err)
+	}
+
+	if result.TenantId != "tenant-1" {
+		t.Errorf("TenantId = %q, expected %q", result.TenantId, "tenant-1")
 	}
 }
 
@@ -107,7 +134,7 @@ func TestCreateUseCase_Handle_FindByDomainFailure(t *testing.T) {
 
 	_, err := useCase.Handle(&trafficSourceUseCases.CreateInput{
 		Name:          "Google Ads",
-		UserId:        "user-1",
+		TenantId:      "tenant-1",
 		TrafficDomain: "google.com",
 	})
 
@@ -128,7 +155,7 @@ func TestCreateUseCase_Handle_CreateFailure(t *testing.T) {
 
 	_, err := useCase.Handle(&trafficSourceUseCases.CreateInput{
 		Name:          "Google Ads",
-		UserId:        "user-1",
+		TenantId:      "tenant-1",
 		TrafficDomain: "google.com",
 	})
 

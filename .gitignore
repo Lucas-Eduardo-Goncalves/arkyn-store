@@ -19,3 +19,8 @@ coverage.*
 # OS / editor
 .DS_Store
 .idea/
+
+# SQLite (dev)
+*.db
+*.db-shm
+*.db-wal

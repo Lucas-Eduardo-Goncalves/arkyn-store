@@ -10,7 +10,7 @@ import (
 )
 
 type listByIdUseCase interface {
-	Handle(trafficSourceId string, userId string) (*entities.TrafficSource, error)
+	Handle(tenantId string, trafficSourceId string) (*entities.TrafficSource, error)
 }
 
 type ListByIdController struct {
@@ -23,13 +23,13 @@ func NewListByIdController(listByIdUseCase listByIdUseCase) *ListByIdController 
 
 func (c *ListByIdController) Handle(w http.ResponseWriter, r *http.Request) error {
 	trafficSourceId := r.PathValue("trafficSourceId")
-	userId, ok := middlewares.GetUserId(r)
+	tenantId, ok := middlewares.GetTenantId(r)
 
 	if !ok {
-		return adapters.NewBadRequest("Invalid user ID")
+		return adapters.NewUnauthorized("invalid tenant id")
 	}
 
-	trafficSource, err := c.listByIdUseCase.Handle(trafficSourceId, userId)
+	trafficSource, err := c.listByIdUseCase.Handle(tenantId, trafficSourceId)
 
 	if err != nil {
 		return err

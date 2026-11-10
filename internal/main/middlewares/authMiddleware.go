@@ -5,18 +5,38 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/gateways"
+	domainGateways "github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/gateways"
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/infra/adapters"
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/main/contracts"
 )
 
 type contextKey int
 
-const userIdContextKey contextKey = iota
+const identityContextKey contextKey = iota
+
+func GetIdentity(r *http.Request) (*domainGateways.AuthIdentity, bool) {
+	identity, ok := r.Context().Value(identityContextKey).(*domainGateways.AuthIdentity)
+	return identity, ok
+}
 
 func GetUserId(r *http.Request) (string, bool) {
-	userId, ok := r.Context().Value(userIdContextKey).(string)
-	return userId, ok
+	identity, ok := GetIdentity(r)
+
+	if !ok {
+		return "", false
+	}
+
+	return identity.UserId, true
+}
+
+func GetTenantId(r *http.Request) (string, bool) {
+	identity, ok := GetIdentity(r)
+
+	if !ok {
+		return "", false
+	}
+
+	return identity.TenantId, true
 }
 
 func extractBearerToken(r *http.Request) (string, bool) {
@@ -32,11 +52,11 @@ func extractBearerToken(r *http.Request) (string, bool) {
 }
 
 type AuthMiddleware struct {
-	authGateway gateways.AuthGateway
+	authGateway domainGateways.AuthGateway
 	next        contracts.Controller
 }
 
-func NewAuthMiddleware(authGateway gateways.AuthGateway, next contracts.Controller) *AuthMiddleware {
+func NewAuthMiddleware(authGateway domainGateways.AuthGateway, next contracts.Controller) *AuthMiddleware {
 	return &AuthMiddleware{authGateway: authGateway, next: next}
 }
 
@@ -44,16 +64,16 @@ func (m *AuthMiddleware) Handle(w http.ResponseWriter, r *http.Request) error {
 	token, ok := extractBearerToken(r)
 
 	if !ok {
-		return adapters.NewUnauthorized("Missing or invalid authorization header")
+		return adapters.NewUnauthorized("missing or invalid authorization header")
 	}
 
-	userId, err := m.authGateway.VerifyToken(token)
+	identity, err := m.authGateway.VerifyToken(token)
 
-	if err != nil {
-		return adapters.NewUnauthorized("Invalid or expired token")
+	if err != nil || identity == nil || identity.TenantId == "" || identity.UserId == "" {
+		return adapters.NewUnauthorized("invalid or expired token")
 	}
 
-	ctx := context.WithValue(r.Context(), userIdContextKey, userId)
+	ctx := context.WithValue(r.Context(), identityContextKey, identity)
 
 	return m.next.Handle(w, r.WithContext(ctx))
 }
