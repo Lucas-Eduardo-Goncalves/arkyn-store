@@ -292,3 +292,56 @@ func TestCreateUseCase_Handle_CreateFailure(t *testing.T) {
 		t.Errorf("err = %v, expected %v", err, webhookRepository.forcedCreateErr)
 	}
 }
+
+// The entity rejects invalid input; the use case must surface that as
+// InvalidInput and persist nothing.
+func TestCreateUseCase_Handle_InvalidInput_PersistsNothing(t *testing.T) {
+	cases := []struct {
+		name  string
+		input webhookUseCases.CreateInput
+	}{
+		{"invalid level", webhookUseCases.CreateInput{Level: "BANANA", Type: constants.WebhookTypeEmail, Value: "ops@example.com"}},
+		{"invalid type", webhookUseCases.CreateInput{Level: constants.WebhookLevelInfo, Type: "WHATSAPP", Value: "ops@example.com"}},
+		{"blank value", webhookUseCases.CreateInput{Level: constants.WebhookLevelInfo, Type: constants.WebhookTypeEmail, Value: "   "}},
+	}
+
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			trafficSourceRepository := newFakeTrafficSourceRepository()
+			trafficSourceRepository.Create(&entities.TrafficSource{ID: "ts-1", TenantId: "tenant-1"})
+
+			webhookRepository := newFakeWebhookRepository()
+
+			useCase := webhookUseCases.NewCreateUseCase(
+				trafficSourceRepository,
+				webhookRepository,
+				fakeDateGenerator{now: time.Now()},
+				fakeUuidGenerator{id: "wh-1"},
+			)
+
+			input := c.input
+			input.TenantId = "tenant-1"
+			input.TrafficSourceId = "ts-1"
+
+			result, err := useCase.Handle(&input)
+
+			if result != nil {
+				t.Errorf("expected nil result, got %+v", result)
+			}
+
+			var domainErr *domainErrors.DomainError
+
+			if !errors.As(err, &domainErr) {
+				t.Fatalf("expected a domainErrors.DomainError, got %v", err)
+			}
+
+			if domainErr.Kind != domainErrors.KindInvalidInput {
+				t.Errorf("Kind = %v, expected %v", domainErr.Kind, domainErrors.KindInvalidInput)
+			}
+
+			if len(webhookRepository.data) != 0 {
+				t.Errorf("expected nothing to be persisted, got %d webhooks", len(webhookRepository.data))
+			}
+		})
+	}
+}

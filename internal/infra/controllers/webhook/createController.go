@@ -25,8 +25,8 @@ func NewCreateController(createUseCase createUseCase) *CreateController {
 }
 
 type createRequest struct {
-	Level constants.WebhookLevel `json:"level" validate:"required,oneof=FATAL WARNING INFO"`
-	Type  constants.WebhookType  `json:"type" validate:"required,oneof=DISCORD EMAIL SMS"`
+	Level constants.WebhookLevel `json:"level" validate:"required"`
+	Type  constants.WebhookType  `json:"type" validate:"required"`
 	Value string                 `json:"value" validate:"required"`
 }
 

@@ -7,3 +7,12 @@ const (
 	WebhookLevelWarning WebhookLevel = "WARNING"
 	WebhookLevelInfo    WebhookLevel = "INFO"
 )
+
+func (l WebhookLevel) IsValid() bool {
+	switch l {
+	case WebhookLevelFatal, WebhookLevelWarning, WebhookLevelInfo:
+		return true
+	}
+
+	return false
+}

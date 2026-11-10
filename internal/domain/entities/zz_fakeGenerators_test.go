@@ -9,3 +9,11 @@ type fakeDateGenerator struct {
 func (f *fakeDateGenerator) Now() time.Time {
 	return f.now
 }
+
+type fakeUuidGenerator struct {
+	id string
+}
+
+func (f *fakeUuidGenerator) Generate() string {
+	return f.id
+}

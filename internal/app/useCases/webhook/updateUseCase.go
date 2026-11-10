@@ -66,10 +66,14 @@ func (u *UpdateUseCase) Handle(input *UpdateInput) (*entities.Webhook, error) {
 		}
 	}
 
-	webhook.Update(
+	err = webhook.Update(
 		&entities.UpdateWebhookInput{Level: input.Level, Type: input.Type, Value: input.Value},
 		u.dateGenerator,
 	)
+
+	if err != nil {
+		return nil, err
+	}
 
 	err = u.webhookRepository.Update(webhook)
 

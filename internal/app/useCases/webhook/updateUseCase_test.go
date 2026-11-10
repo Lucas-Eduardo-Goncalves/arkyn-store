@@ -287,3 +287,70 @@ func TestUpdateUseCase_Handle_UpdateFailure(t *testing.T) {
 		t.Errorf("err = %v, expected %v", err, webhookRepository.forcedUpdateErr)
 	}
 }
+
+// The entity rejects invalid input atomically; the use case must surface that
+// as InvalidInput and leave the stored webhook exactly as it was.
+func TestUpdateUseCase_Handle_InvalidInput_ChangesNothing(t *testing.T) {
+	newValue := "https://new-value.com"
+	invalidLevel := constants.WebhookLevel("BANANA")
+	invalidType := constants.WebhookType("WHATSAPP")
+	blankValue := "   "
+
+	cases := []struct {
+		name  string
+		input webhookUseCases.UpdateInput
+	}{
+		{"valid value with invalid level", webhookUseCases.UpdateInput{Value: &newValue, Level: &invalidLevel}},
+		{"invalid type", webhookUseCases.UpdateInput{Type: &invalidType}},
+		{"blank value", webhookUseCases.UpdateInput{Value: &blankValue}},
+	}
+
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			originalUpdatedAt := time.Date(2023, 1, 1, 12, 0, 0, 0, time.UTC)
+
+			webhookRepository := newFakeWebhookRepository()
+			webhookRepository.Create(&entities.Webhook{
+				ID:              "wh-1",
+				TenantId:        "tenant-1",
+				TrafficSourceId: "ts-1",
+				Level:           constants.WebhookLevelInfo,
+				Type:            constants.WebhookTypeEmail,
+				Value:           "old-value",
+				UpdatedAt:       originalUpdatedAt,
+			})
+
+			useCase := webhookUseCases.NewUpdateUseCase(webhookRepository, fakeDateGenerator{now: time.Now()})
+
+			input := c.input
+			input.TenantId = "tenant-1"
+			input.WebhookId = "wh-1"
+
+			result, err := useCase.Handle(&input)
+
+			if result != nil {
+				t.Errorf("expected nil result, got %+v", result)
+			}
+
+			var domainErr *domainErrors.DomainError
+
+			if !errors.As(err, &domainErr) {
+				t.Fatalf("expected a domainErrors.DomainError, got %v", err)
+			}
+
+			if domainErr.Kind != domainErrors.KindInvalidInput {
+				t.Errorf("Kind = %v, expected %v", domainErr.Kind, domainErrors.KindInvalidInput)
+			}
+
+			stored, _ := webhookRepository.FindById("tenant-1", "wh-1")
+
+			if stored.Level != constants.WebhookLevelInfo || stored.Type != constants.WebhookTypeEmail || stored.Value != "old-value" {
+				t.Errorf("stored webhook was modified: %+v", stored)
+			}
+
+			if !stored.UpdatedAt.Equal(originalUpdatedAt) {
+				t.Errorf("UpdatedAt = %v, expected %v (should stay unchanged)", stored.UpdatedAt, originalUpdatedAt)
+			}
+		})
+	}
+}

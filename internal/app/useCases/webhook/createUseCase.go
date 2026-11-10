@@ -60,11 +60,15 @@ func (u *CreateUseCase) Handle(input *CreateInput) (*entities.Webhook, error) {
 		}
 	}
 
-	webhook := entities.NewWebhook(
+	webhook, err := entities.NewWebhook(
 		&entities.NewWebhookInput{Level: input.Level, Type: input.Type, Value: input.Value, TrafficSourceId: trafficSource.ID, TenantId: trafficSource.TenantId},
 		u.uuidGenerator,
 		u.dateGenerator,
 	)
+
+	if err != nil {
+		return nil, err
+	}
 
 	err = u.webhookRepository.Create(webhook)
 

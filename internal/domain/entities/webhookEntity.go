@@ -1,9 +1,11 @@
 package entities
 
 import (
+	"strings"
 	"time"
 
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/constants"
+	domainErrors "github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/errors"
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/providers"
 )
 
@@ -56,7 +58,19 @@ func NewWebhook(
 	input *NewWebhookInput,
 	uuidGenerator providers.UuidGenerator,
 	dateGenerator providers.DateGenerator,
-) *Webhook {
+) (*Webhook, error) {
+	if !input.Level.IsValid() {
+		return nil, domainErrors.Invalid("invalid webhook level")
+	}
+
+	if !input.Type.IsValid() {
+		return nil, domainErrors.Invalid("invalid webhook type")
+	}
+
+	if strings.TrimSpace(input.Value) == "" {
+		return nil, domainErrors.Invalid("webhook value is required")
+	}
+
 	uuid := uuidGenerator.Generate()
 	date := dateGenerator.Now()
 
@@ -69,7 +83,7 @@ func NewWebhook(
 		TenantId:        input.TenantId,
 		CreatedAt:       date,
 		UpdatedAt:       date,
-	}
+	}, nil
 }
 
 func RestoreWebhook(input *RestoreWebhookInput) *Webhook {
@@ -88,7 +102,19 @@ func RestoreWebhook(input *RestoreWebhookInput) *Webhook {
 func (w *Webhook) Update(
 	input *UpdateWebhookInput,
 	dateGenerator providers.DateGenerator,
-) {
+) error {
+	if input.Level != nil && !input.Level.IsValid() {
+		return domainErrors.Invalid("invalid webhook level")
+	}
+
+	if input.Type != nil && !input.Type.IsValid() {
+		return domainErrors.Invalid("invalid webhook type")
+	}
+
+	if input.Value != nil && strings.TrimSpace(*input.Value) == "" {
+		return domainErrors.Invalid("webhook value is required")
+	}
+
 	date := dateGenerator.Now()
 
 	if input.Value != nil {
@@ -105,6 +131,8 @@ func (w *Webhook) Update(
 		w.Level = *input.Level
 		w.UpdatedAt = date
 	}
+
+	return nil
 }
 
 func (w *Webhook) ToResponse() *ResponseWebhook {

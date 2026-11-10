@@ -25,9 +25,9 @@ func NewUpdateController(updateUseCase updateUseCase) *UpdateController {
 }
 
 type updateRequest struct {
-	Level *constants.WebhookLevel `json:"level" validate:"omitempty,oneof=FATAL WARNING INFO"`
-	Type  *constants.WebhookType  `json:"type" validate:"omitempty,oneof=DISCORD EMAIL SMS"`
-	Value *string                 `json:"value" validate:"omitempty,min=1"`
+	Level *constants.WebhookLevel `json:"level" validate:"omitempty"`
+	Type  *constants.WebhookType  `json:"type" validate:"omitempty"`
+	Value *string                 `json:"value" validate:"omitempty"`
 }
 
 func (c *UpdateController) Handle(w http.ResponseWriter, r *http.Request) error {
