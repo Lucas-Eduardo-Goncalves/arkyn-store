@@ -8,6 +8,7 @@ import (
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/constants"
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/entities"
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/infra/adapters"
+	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/infra/presenters"
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/main/middlewares"
 	"github.com/go-playground/validator/v10"
 )
@@ -51,7 +52,7 @@ func (c *UpdateController) Handle(w http.ResponseWriter, r *http.Request) error 
 		return adapters.NewBadRequest(err.Error())
 	}
 
-	trafficSource, err := c.updateUseCase.Handle(&webhookUseCases.UpdateInput{
+	webhook, err := c.updateUseCase.Handle(&webhookUseCases.UpdateInput{
 		Level:     request.Level,
 		Type:      request.Type,
 		Value:     request.Value,
@@ -63,15 +64,5 @@ func (c *UpdateController) Handle(w http.ResponseWriter, r *http.Request) error 
 		return err
 	}
 
-	body, err := json.Marshal(trafficSource.ToResponse())
-
-	if err != nil {
-		return err
-	}
-
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
-	w.Write(body)
-
-	return nil
+	return adapters.WriteJSON(w, http.StatusOK, presenters.WebhookFromEntity(webhook))
 }

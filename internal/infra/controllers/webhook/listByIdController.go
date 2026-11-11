@@ -1,11 +1,11 @@
 package webhookControllers
 
 import (
-	"encoding/json"
 	"net/http"
 
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/entities"
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/infra/adapters"
+	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/infra/presenters"
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/main/middlewares"
 )
 
@@ -35,15 +35,5 @@ func (c *ListByIdController) Handle(w http.ResponseWriter, r *http.Request) erro
 		return err
 	}
 
-	body, err := json.Marshal(webhook.ToResponse())
-
-	if err != nil {
-		return err
-	}
-
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
-	w.Write(body)
-
-	return nil
+	return adapters.WriteJSON(w, http.StatusOK, presenters.WebhookFromEntity(webhook))
 }

@@ -1,11 +1,11 @@
 package webhookControllers
 
 import (
-	"encoding/json"
 	"net/http"
 
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/entities"
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/infra/adapters"
+	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/infra/presenters"
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/main/middlewares"
 )
 
@@ -35,21 +35,5 @@ func (c *ListController) Handle(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 
-	responses := make([]*entities.ResponseWebhook, 0, len(webhooks))
-
-	for _, webhook := range webhooks {
-		responses = append(responses, webhook.ToResponse())
-	}
-
-	body, err := json.Marshal(responses)
-
-	if err != nil {
-		return err
-	}
-
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
-	w.Write(body)
-
-	return nil
+	return adapters.WriteJSON(w, http.StatusOK, presenters.WebhooksFromEntities(webhooks))
 }

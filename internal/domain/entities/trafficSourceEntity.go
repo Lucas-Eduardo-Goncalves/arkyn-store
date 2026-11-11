@@ -24,14 +24,6 @@ type RestoreTrafficSourceInput struct {
 	TenantId      string
 }
 
-type ResponseTrafficSource struct {
-	ID            string    `json:"id"`
-	Name          string    `json:"name"`
-	CreatedAt     time.Time `json:"createdAt"`
-	UpdatedAt     time.Time `json:"updatedAt"`
-	TrafficDomain string    `json:"trafficDomain"`
-}
-
 type NewTrafficSourceInput struct {
 	Name          string
 	TenantId      string
@@ -88,14 +80,4 @@ func (t *TrafficSource) Update(
 		t.UpdatedAt = date
 	}
 
-}
-
-func (t *TrafficSource) ToResponse() *ResponseTrafficSource {
-	return &ResponseTrafficSource{
-		ID:            t.ID,
-		Name:          t.Name,
-		CreatedAt:     t.CreatedAt,
-		UpdatedAt:     t.UpdatedAt,
-		TrafficDomain: t.TrafficDomain,
-	}
 }

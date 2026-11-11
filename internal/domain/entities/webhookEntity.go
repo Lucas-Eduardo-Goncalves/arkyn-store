@@ -31,15 +31,6 @@ type RestoreWebhookInput struct {
 	UpdatedAt       time.Time
 }
 
-type ResponseWebhook struct {
-	ID        string                 `json:"id"`
-	Level     constants.WebhookLevel `json:"level"`
-	Type      constants.WebhookType  `json:"type"`
-	Value     string                 `json:"value"`
-	CreatedAt time.Time              `json:"createdAt"`
-	UpdatedAt time.Time              `json:"updatedAt"`
-}
-
 type NewWebhookInput struct {
 	Level           constants.WebhookLevel
 	Type            constants.WebhookType
@@ -133,15 +124,4 @@ func (w *Webhook) Update(
 	}
 
 	return nil
-}
-
-func (w *Webhook) ToResponse() *ResponseWebhook {
-	return &ResponseWebhook{
-		ID:        w.ID,
-		Level:     w.Level,
-		Type:      w.Type,
-		Value:     w.Value,
-		CreatedAt: w.CreatedAt,
-		UpdatedAt: w.UpdatedAt,
-	}
 }
