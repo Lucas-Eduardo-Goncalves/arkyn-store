@@ -33,7 +33,6 @@ func (c *DeleteController) Handle(w http.ResponseWriter, r *http.Request) error 
 		return err
 	}
 
-	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusNoContent)
 
 	return nil
