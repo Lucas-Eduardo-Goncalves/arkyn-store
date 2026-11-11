@@ -1,6 +1,7 @@
 package trafficSourceControllers
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 
@@ -13,7 +14,7 @@ import (
 )
 
 type createUseCase interface {
-	Handle(input *trafficSourceUseCases.CreateInput) (*entities.TrafficSource, error)
+	Handle(ctx context.Context, input *trafficSourceUseCases.CreateInput) (*entities.TrafficSource, error)
 }
 
 type CreateController struct {
@@ -48,7 +49,7 @@ func (c *CreateController) Handle(w http.ResponseWriter, r *http.Request) error 
 		return adapters.NewBadRequest(err.Error())
 	}
 
-	trafficSource, err := c.createUseCase.Handle(&trafficSourceUseCases.CreateInput{
+	trafficSource, err := c.createUseCase.Handle(r.Context(), &trafficSourceUseCases.CreateInput{
 		Name:          request.Name,
 		TrafficDomain: request.TrafficDomain,
 		TenantId:      tenantId,

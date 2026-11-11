@@ -1,6 +1,8 @@
 package webhookUseCases
 
 import (
+	"context"
+
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/entities"
 	domainErrors "github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/errors"
 	domainRepositories "github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/repositories"
@@ -21,8 +23,8 @@ func NewListUseCase(
 	}
 }
 
-func (u *ListUseCase) Handle(tenantId string, trafficSourceId string) ([]*entities.Webhook, error) {
-	trafficSource, err := u.trafficSourceRepository.FindById(tenantId, trafficSourceId)
+func (u *ListUseCase) Handle(ctx context.Context, tenantId string, trafficSourceId string) ([]*entities.Webhook, error) {
+	trafficSource, err := u.trafficSourceRepository.FindById(ctx, tenantId, trafficSourceId)
 
 	if err != nil {
 		return nil, err
@@ -32,7 +34,7 @@ func (u *ListUseCase) Handle(tenantId string, trafficSourceId string) ([]*entiti
 		return nil, domainErrors.NotFound("traffic source not found")
 	}
 
-	webhooks, err := u.webhookRepository.FindAll(trafficSource.TenantId, trafficSource.ID)
+	webhooks, err := u.webhookRepository.FindAll(ctx, trafficSource.TenantId, trafficSource.ID)
 
 	if err != nil {
 		return nil, err

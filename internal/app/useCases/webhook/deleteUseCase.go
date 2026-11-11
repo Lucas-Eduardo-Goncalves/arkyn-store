@@ -1,6 +1,8 @@
 package webhookUseCases
 
 import (
+	"context"
+
 	domainErrors "github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/errors"
 	domainRepositories "github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/repositories"
 )
@@ -13,8 +15,8 @@ func NewDeleteUseCase(webhookRepository domainRepositories.WebhookRepository) *D
 	return &DeleteUseCase{webhookRepository: webhookRepository}
 }
 
-func (u *DeleteUseCase) Handle(tenantId string, webhookId string) error {
-	webhook, err := u.webhookRepository.FindById(tenantId, webhookId)
+func (u *DeleteUseCase) Handle(ctx context.Context, tenantId string, webhookId string) error {
+	webhook, err := u.webhookRepository.FindById(ctx, tenantId, webhookId)
 
 	if err != nil {
 		return err
@@ -24,7 +26,7 @@ func (u *DeleteUseCase) Handle(tenantId string, webhookId string) error {
 		return domainErrors.NotFound("webhook not found")
 	}
 
-	err = u.webhookRepository.Delete(webhook)
+	err = u.webhookRepository.Delete(ctx, webhook)
 
 	if err != nil {
 		return err

@@ -21,7 +21,7 @@ func TestCreateUseCase_Handle_Success(t *testing.T) {
 		fakeUuidGenerator{id: fakeId},
 	)
 
-	result, err := useCase.Handle(&trafficSourceUseCases.CreateInput{
+	result, err := useCase.Handle(t.Context(), &trafficSourceUseCases.CreateInput{
 		Name:          "Google Ads",
 		TenantId:      "tenant-1",
 		TrafficDomain: "google.com",
@@ -51,7 +51,7 @@ func TestCreateUseCase_Handle_Success(t *testing.T) {
 		t.Errorf("CreatedAt = %v, expected %v", result.CreatedAt, fakeNow)
 	}
 
-	persisted, _ := repository.FindById("tenant-1", fakeId)
+	persisted, _ := repository.FindById(t.Context(), "tenant-1", fakeId)
 
 	if persisted == nil {
 		t.Error("expected traffic source to be persisted in the repository, but it wasn't found")
@@ -60,7 +60,7 @@ func TestCreateUseCase_Handle_Success(t *testing.T) {
 
 func TestCreateUseCase_Handle_AlreadyExists(t *testing.T) {
 	repository := newFakeTrafficSourceRepository()
-	repository.Create(&entities.TrafficSource{ID: "ts-existing", TenantId: "tenant-1", TrafficDomain: "google.com"})
+	repository.Create(t.Context(), &entities.TrafficSource{ID: "ts-existing", TenantId: "tenant-1", TrafficDomain: "google.com"})
 
 	useCase := trafficSourceUseCases.NewCreateUseCase(
 		repository,
@@ -68,7 +68,7 @@ func TestCreateUseCase_Handle_AlreadyExists(t *testing.T) {
 		fakeUuidGenerator{id: "ts-new"},
 	)
 
-	result, err := useCase.Handle(&trafficSourceUseCases.CreateInput{
+	result, err := useCase.Handle(t.Context(), &trafficSourceUseCases.CreateInput{
 		Name:          "Google Ads",
 		TenantId:      "tenant-1",
 		TrafficDomain: "google.com",
@@ -88,7 +88,7 @@ func TestCreateUseCase_Handle_AlreadyExists(t *testing.T) {
 		t.Errorf("Kind = %v, expected %v", domainErr.Kind, domainErrors.KindAlreadyExists)
 	}
 
-	notCreated, _ := repository.FindById("tenant-1", "ts-new")
+	notCreated, _ := repository.FindById(t.Context(), "tenant-1", "ts-new")
 
 	if notCreated != nil {
 		t.Error("expected no new traffic source to be created")
@@ -99,7 +99,7 @@ func TestCreateUseCase_Handle_AlreadyExists(t *testing.T) {
 // same domain must not block this one.
 func TestCreateUseCase_Handle_SameDomainInOtherTenant_Succeeds(t *testing.T) {
 	repository := newFakeTrafficSourceRepository()
-	repository.Create(&entities.TrafficSource{ID: "ts-other", TenantId: "tenant-2", TrafficDomain: "google.com"})
+	repository.Create(t.Context(), &entities.TrafficSource{ID: "ts-other", TenantId: "tenant-2", TrafficDomain: "google.com"})
 
 	useCase := trafficSourceUseCases.NewCreateUseCase(
 		repository,
@@ -107,7 +107,7 @@ func TestCreateUseCase_Handle_SameDomainInOtherTenant_Succeeds(t *testing.T) {
 		fakeUuidGenerator{id: "ts-new"},
 	)
 
-	result, err := useCase.Handle(&trafficSourceUseCases.CreateInput{
+	result, err := useCase.Handle(t.Context(), &trafficSourceUseCases.CreateInput{
 		Name:          "Google Ads",
 		TenantId:      "tenant-1",
 		TrafficDomain: "google.com",
@@ -132,7 +132,7 @@ func TestCreateUseCase_Handle_FindByDomainFailure(t *testing.T) {
 		fakeUuidGenerator{id: "ts-new"},
 	)
 
-	_, err := useCase.Handle(&trafficSourceUseCases.CreateInput{
+	_, err := useCase.Handle(t.Context(), &trafficSourceUseCases.CreateInput{
 		Name:          "Google Ads",
 		TenantId:      "tenant-1",
 		TrafficDomain: "google.com",
@@ -153,7 +153,7 @@ func TestCreateUseCase_Handle_CreateFailure(t *testing.T) {
 		fakeUuidGenerator{id: "ts-new"},
 	)
 
-	_, err := useCase.Handle(&trafficSourceUseCases.CreateInput{
+	_, err := useCase.Handle(t.Context(), &trafficSourceUseCases.CreateInput{
 		Name:          "Google Ads",
 		TenantId:      "tenant-1",
 		TrafficDomain: "google.com",
@@ -162,4 +162,17 @@ func TestCreateUseCase_Handle_CreateFailure(t *testing.T) {
 	if !errors.Is(err, repository.forcedCreateErr) {
 		t.Errorf("err = %v, expected %v", err, repository.forcedCreateErr)
 	}
+}
+
+func TestCreateUseCase_Handle_PropagatesContext(t *testing.T) {
+	repository := newFakeTrafficSourceRepository()
+	useCase := trafficSourceUseCases.NewCreateUseCase(repository, fakeDateGenerator{now: time.Now()}, fakeUuidGenerator{id: "ts-1"})
+
+	_, err := useCase.Handle(taggedContext(t), &trafficSourceUseCases.CreateInput{Name: "A", TenantId: "tenant-1", TrafficDomain: "a.com"})
+
+	if err != nil {
+		t.Fatalf("expected no error, got %v", err)
+	}
+
+	assertPropagated(t, repository.contexts, 2) // FindByDomain, Create
 }

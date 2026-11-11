@@ -1,6 +1,8 @@
 package webhookUseCases_test
 
 import (
+	"context"
+
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/constants"
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/entities"
 	domainErrors "github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/errors"
@@ -12,6 +14,9 @@ import (
 // and Update/Delete only touch rows that belong to the entity's tenant.
 type fakeWebhookRepository struct {
 	data map[string]*entities.Webhook
+
+	// contexts records the ctx of every call, so tests can assert it was propagated.
+	contexts []context.Context
 
 	// escape hatches: only set when a test needs to simulate a technical
 	// failure coming from the repository itself, not a real scenario.
@@ -27,7 +32,9 @@ func newFakeWebhookRepository() *fakeWebhookRepository {
 	return &fakeWebhookRepository{data: make(map[string]*entities.Webhook)}
 }
 
-func (f *fakeWebhookRepository) FindAll(tenantId string, trafficSourceId string) ([]*entities.Webhook, error) {
+func (f *fakeWebhookRepository) FindAll(ctx context.Context, tenantId string, trafficSourceId string) ([]*entities.Webhook, error) {
+	f.contexts = append(f.contexts, ctx)
+
 	if f.forcedFindAllErr != nil {
 		return nil, f.forcedFindAllErr
 	}
@@ -43,7 +50,9 @@ func (f *fakeWebhookRepository) FindAll(tenantId string, trafficSourceId string)
 	return result, nil
 }
 
-func (f *fakeWebhookRepository) FindById(tenantId string, webhookId string) (*entities.Webhook, error) {
+func (f *fakeWebhookRepository) FindById(ctx context.Context, tenantId string, webhookId string) (*entities.Webhook, error) {
+	f.contexts = append(f.contexts, ctx)
+
 	if f.forcedFindByIdErr != nil {
 		return nil, f.forcedFindByIdErr
 	}
@@ -57,7 +66,9 @@ func (f *fakeWebhookRepository) FindById(tenantId string, webhookId string) (*en
 	return webhook, nil
 }
 
-func (f *fakeWebhookRepository) FindByLevel(tenantId string, trafficSourceId string, webhookLevel constants.WebhookLevel) ([]*entities.Webhook, error) {
+func (f *fakeWebhookRepository) FindByLevel(ctx context.Context, tenantId string, trafficSourceId string, webhookLevel constants.WebhookLevel) ([]*entities.Webhook, error) {
+	f.contexts = append(f.contexts, ctx)
+
 	if f.forcedFindByLevelErr != nil {
 		return nil, f.forcedFindByLevelErr
 	}
@@ -73,7 +84,9 @@ func (f *fakeWebhookRepository) FindByLevel(tenantId string, trafficSourceId str
 	return result, nil
 }
 
-func (f *fakeWebhookRepository) Create(webhook *entities.Webhook) error {
+func (f *fakeWebhookRepository) Create(ctx context.Context, webhook *entities.Webhook) error {
+	f.contexts = append(f.contexts, ctx)
+
 	if f.forcedCreateErr != nil {
 		return f.forcedCreateErr
 	}
@@ -82,7 +95,9 @@ func (f *fakeWebhookRepository) Create(webhook *entities.Webhook) error {
 	return nil
 }
 
-func (f *fakeWebhookRepository) Update(webhook *entities.Webhook) error {
+func (f *fakeWebhookRepository) Update(ctx context.Context, webhook *entities.Webhook) error {
+	f.contexts = append(f.contexts, ctx)
+
 	if f.forcedUpdateErr != nil {
 		return f.forcedUpdateErr
 	}
@@ -97,7 +112,9 @@ func (f *fakeWebhookRepository) Update(webhook *entities.Webhook) error {
 	return nil
 }
 
-func (f *fakeWebhookRepository) Delete(webhook *entities.Webhook) error {
+func (f *fakeWebhookRepository) Delete(ctx context.Context, webhook *entities.Webhook) error {
+	f.contexts = append(f.contexts, ctx)
+
 	if f.forcedDeleteErr != nil {
 		return f.forcedDeleteErr
 	}

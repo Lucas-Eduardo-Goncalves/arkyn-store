@@ -1,6 +1,8 @@
 package trafficSourceUseCases
 
 import (
+	"context"
+
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/entities"
 	domainRepositories "github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/repositories"
 )
@@ -13,8 +15,8 @@ func NewListUseCase(trafficSourceRepository domainRepositories.TrafficSourceRepo
 	return &ListUseCase{trafficSourceRepository: trafficSourceRepository}
 }
 
-func (u *ListUseCase) Handle(tenantId string) ([]*entities.TrafficSource, error) {
-	trafficSources, err := u.trafficSourceRepository.FindAll(tenantId)
+func (u *ListUseCase) Handle(ctx context.Context, tenantId string) ([]*entities.TrafficSource, error) {
+	trafficSources, err := u.trafficSourceRepository.FindAll(ctx, tenantId)
 
 	if err != nil {
 		return nil, err

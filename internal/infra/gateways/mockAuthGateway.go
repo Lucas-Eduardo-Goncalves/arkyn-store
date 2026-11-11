@@ -1,6 +1,7 @@
 package gateways
 
 import (
+	"context"
 	"errors"
 	"strings"
 
@@ -11,7 +12,7 @@ var _ domainGateways.AuthGateway = (*MockAuthGateway)(nil)
 
 type MockAuthGateway struct{}
 
-func (g *MockAuthGateway) VerifyToken(token string) (authIdentity *domainGateways.AuthIdentity, err error) {
+func (g *MockAuthGateway) VerifyToken(_ context.Context, token string) (authIdentity *domainGateways.AuthIdentity, err error) {
 	if token == "" {
 		return nil, errors.New("invalid token")
 	}

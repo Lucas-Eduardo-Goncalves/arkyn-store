@@ -1,6 +1,7 @@
 package adapters_test
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -26,6 +27,11 @@ func TestHandleError_MapsErrorsToStatus(t *testing.T) {
 		{"domain forbidden", domainErrors.Forbidden("not yours"), http.StatusForbidden, "not yours"},
 		{"wrapped domain error", fmt.Errorf("context: %w", domainErrors.NotFound("wrapped")), http.StatusNotFound, "wrapped"},
 		{"http error passes through", adapters.NewUnauthorized("no token"), http.StatusUnauthorized, "no token"},
+		// The client gave up: not a server failure, so it must not count as a 500.
+		{"context canceled", context.Canceled, 499, "client closed request"},
+		{"wrapped context canceled", fmt.Errorf("query: %w", context.Canceled), 499, "client closed request"},
+		{"deadline exceeded", context.DeadlineExceeded, http.StatusGatewayTimeout, "request timeout"},
+		{"wrapped deadline exceeded", fmt.Errorf("query: %w", context.DeadlineExceeded), http.StatusGatewayTimeout, "request timeout"},
 		// Unknown errors (e.g. a database failure) must not leak internals.
 		{"unknown error", errors.New("sql: connection refused at 10.0.0.5"), http.StatusInternalServerError, "Internal server error"},
 	}

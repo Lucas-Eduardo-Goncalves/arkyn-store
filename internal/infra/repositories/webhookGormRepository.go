@@ -1,6 +1,7 @@
 package repositories
 
 import (
+	"context"
 	"errors"
 
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/constants"
@@ -21,10 +22,11 @@ func NewWebhookGormRepository(db *gorm.DB) *WebhookGormRepository {
 	return &WebhookGormRepository{db: db}
 }
 
-func (r *WebhookGormRepository) FindAll(tenantId string, trafficSourceId string) ([]*entities.Webhook, error) {
+func (r *WebhookGormRepository) FindAll(ctx context.Context, tenantId string, trafficSourceId string) ([]*entities.Webhook, error) {
 	var webhookModels []models.WebhookModel
 
 	err := r.db.
+		WithContext(ctx).
 		Scopes(byTenant(tenantId)).
 		Where("traffic_source_id = ?", trafficSourceId).
 		Order("created_at DESC").
@@ -43,10 +45,11 @@ func (r *WebhookGormRepository) FindAll(tenantId string, trafficSourceId string)
 	return webhooks, nil
 }
 
-func (r *WebhookGormRepository) FindById(tenantId string, webhookId string) (*entities.Webhook, error) {
+func (r *WebhookGormRepository) FindById(ctx context.Context, tenantId string, webhookId string) (*entities.Webhook, error) {
 	var webhookModel models.WebhookModel
 
 	err := r.db.
+		WithContext(ctx).
 		Scopes(byTenant(tenantId)).
 		Where("id = ?", webhookId).
 		First(&webhookModel).Error
@@ -62,10 +65,11 @@ func (r *WebhookGormRepository) FindById(tenantId string, webhookId string) (*en
 	return webhookModel.ToEntity(), nil
 }
 
-func (r *WebhookGormRepository) FindByLevel(tenantId string, trafficSourceId string, level constants.WebhookLevel) ([]*entities.Webhook, error) {
+func (r *WebhookGormRepository) FindByLevel(ctx context.Context, tenantId string, trafficSourceId string, level constants.WebhookLevel) ([]*entities.Webhook, error) {
 	var webhookModels []models.WebhookModel
 
 	err := r.db.
+		WithContext(ctx).
 		Scopes(byTenant(tenantId)).
 		Where("traffic_source_id = ? AND level = ?", trafficSourceId, level).
 		Order("created_at DESC").
@@ -84,8 +88,10 @@ func (r *WebhookGormRepository) FindByLevel(tenantId string, trafficSourceId str
 	return webhooks, nil
 }
 
-func (r *WebhookGormRepository) Create(webhook *entities.Webhook) error {
-	err := r.db.Create(models.WebhookFromEntity(webhook)).Error
+func (r *WebhookGormRepository) Create(ctx context.Context, webhook *entities.Webhook) error {
+	err := r.db.
+		WithContext(ctx).
+		Create(models.WebhookFromEntity(webhook)).Error
 
 	if errors.Is(err, gorm.ErrDuplicatedKey) {
 		return domainErrors.AlreadyExists("webhook already exists for this type")
@@ -94,10 +100,11 @@ func (r *WebhookGormRepository) Create(webhook *entities.Webhook) error {
 	return err
 }
 
-func (r *WebhookGormRepository) Update(webhook *entities.Webhook) error {
+func (r *WebhookGormRepository) Update(ctx context.Context, webhook *entities.Webhook) error {
 	webhookModel := models.WebhookFromEntity(webhook)
 
 	result := r.db.
+		WithContext(ctx).
 		Model(&models.WebhookModel{}).
 		Scopes(byTenant(webhook.TenantId)).
 		Where("id = ?", webhook.ID).
@@ -119,10 +126,11 @@ func (r *WebhookGormRepository) Update(webhook *entities.Webhook) error {
 	return nil
 }
 
-func (r *WebhookGormRepository) Delete(webhook *entities.Webhook) error {
+func (r *WebhookGormRepository) Delete(ctx context.Context, webhook *entities.Webhook) error {
 	webhookModel := models.WebhookFromEntity(webhook)
 
 	result := r.db.
+		WithContext(ctx).
 		Scopes(byTenant(webhookModel.TenantId)).
 		Where("id = ?", webhookModel.ID).
 		Delete(&models.WebhookModel{})

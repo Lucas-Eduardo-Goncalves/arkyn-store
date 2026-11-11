@@ -14,7 +14,7 @@ import (
 func TestUpdateUseCase_Handle_Success(t *testing.T) {
 	webhookRepository := newFakeWebhookRepository()
 	originalUpdatedAt := time.Date(2023, 1, 1, 12, 0, 0, 0, time.UTC)
-	webhookRepository.Create(&entities.Webhook{
+	webhookRepository.Create(t.Context(), &entities.Webhook{
 		ID:              "wh-1",
 		TenantId:        "tenant-1",
 		TrafficSourceId: "ts-1",
@@ -29,7 +29,7 @@ func TestUpdateUseCase_Handle_Success(t *testing.T) {
 
 	useCase := webhookUseCases.NewUpdateUseCase(webhookRepository, fakeDateGenerator{now: fakeNow})
 
-	result, err := useCase.Handle(&webhookUseCases.UpdateInput{
+	result, err := useCase.Handle(t.Context(), &webhookUseCases.UpdateInput{
 		Value:     &newValue,
 		TenantId:  "tenant-1",
 		WebhookId: "wh-1",
@@ -51,7 +51,7 @@ func TestUpdateUseCase_Handle_Success(t *testing.T) {
 		t.Errorf("UpdatedAt = %v, expected %v", result.UpdatedAt, fakeNow)
 	}
 
-	persisted, _ := webhookRepository.FindById("tenant-1", "wh-1")
+	persisted, _ := webhookRepository.FindById(t.Context(), "tenant-1", "wh-1")
 
 	if persisted.Value != newValue {
 		t.Errorf("persisted Value = %q, expected %q", persisted.Value, newValue)
@@ -65,7 +65,7 @@ func TestUpdateUseCase_Handle_WebhookNotFound(t *testing.T) {
 
 	newValue := "new-value"
 
-	_, err := useCase.Handle(&webhookUseCases.UpdateInput{
+	_, err := useCase.Handle(t.Context(), &webhookUseCases.UpdateInput{
 		Value:     &newValue,
 		TenantId:  "tenant-1",
 		WebhookId: "does-not-exist",
@@ -86,7 +86,7 @@ func TestUpdateUseCase_Handle_WebhookNotFound(t *testing.T) {
 // doesn't exist, and must not be changed.
 func TestUpdateUseCase_Handle_OtherTenant(t *testing.T) {
 	webhookRepository := newFakeWebhookRepository()
-	webhookRepository.Create(&entities.Webhook{
+	webhookRepository.Create(t.Context(), &entities.Webhook{
 		ID:              "wh-1",
 		TenantId:        "tenant-2",
 		TrafficSourceId: "ts-1",
@@ -97,7 +97,7 @@ func TestUpdateUseCase_Handle_OtherTenant(t *testing.T) {
 
 	newValue := "new-value"
 
-	_, err := useCase.Handle(&webhookUseCases.UpdateInput{
+	_, err := useCase.Handle(t.Context(), &webhookUseCases.UpdateInput{
 		Value:     &newValue,
 		TenantId:  "tenant-1",
 		WebhookId: "wh-1",
@@ -113,7 +113,7 @@ func TestUpdateUseCase_Handle_OtherTenant(t *testing.T) {
 		t.Errorf("Kind = %v, expected %v", domainErr.Kind, domainErrors.KindNotFound)
 	}
 
-	stillOld, _ := webhookRepository.FindById("tenant-2", "wh-1")
+	stillOld, _ := webhookRepository.FindById(t.Context(), "tenant-2", "wh-1")
 
 	if stillOld.Value != "old-value" {
 		t.Errorf("Value = %q, expected %q (should not have changed)", stillOld.Value, "old-value")
@@ -124,7 +124,7 @@ func TestUpdateUseCase_Handle_OtherTenant(t *testing.T) {
 // touching Level/Type must never collide with itself.
 func TestUpdateUseCase_Handle_ValueOnlyChange_DoesNotConflictWithItself(t *testing.T) {
 	webhookRepository := newFakeWebhookRepository()
-	webhookRepository.Create(&entities.Webhook{
+	webhookRepository.Create(t.Context(), &entities.Webhook{
 		ID:              "wh-1",
 		TenantId:        "tenant-1",
 		TrafficSourceId: "ts-1",
@@ -137,7 +137,7 @@ func TestUpdateUseCase_Handle_ValueOnlyChange_DoesNotConflictWithItself(t *testi
 
 	newValue := "new-value"
 
-	_, err := useCase.Handle(&webhookUseCases.UpdateInput{
+	_, err := useCase.Handle(t.Context(), &webhookUseCases.UpdateInput{
 		Value:     &newValue,
 		TenantId:  "tenant-1",
 		WebhookId: "wh-1",
@@ -152,7 +152,7 @@ func TestUpdateUseCase_Handle_ValueOnlyChange_DoesNotConflictWithItself(t *testi
 // omitting them.
 func TestUpdateUseCase_Handle_SameLevelAndType_DoesNotConflictWithItself(t *testing.T) {
 	webhookRepository := newFakeWebhookRepository()
-	webhookRepository.Create(&entities.Webhook{
+	webhookRepository.Create(t.Context(), &entities.Webhook{
 		ID:              "wh-1",
 		TenantId:        "tenant-1",
 		TrafficSourceId: "ts-1",
@@ -165,7 +165,7 @@ func TestUpdateUseCase_Handle_SameLevelAndType_DoesNotConflictWithItself(t *test
 	sameLevel := constants.WebhookLevelInfo
 	sameType := constants.WebhookTypeEmail
 
-	_, err := useCase.Handle(&webhookUseCases.UpdateInput{
+	_, err := useCase.Handle(t.Context(), &webhookUseCases.UpdateInput{
 		Level:     &sameLevel,
 		Type:      &sameType,
 		TenantId:  "tenant-1",
@@ -179,14 +179,14 @@ func TestUpdateUseCase_Handle_SameLevelAndType_DoesNotConflictWithItself(t *test
 
 func TestUpdateUseCase_Handle_AlreadyExists(t *testing.T) {
 	webhookRepository := newFakeWebhookRepository()
-	webhookRepository.Create(&entities.Webhook{
+	webhookRepository.Create(t.Context(), &entities.Webhook{
 		ID:              "wh-1",
 		TenantId:        "tenant-1",
 		TrafficSourceId: "ts-1",
 		Level:           constants.WebhookLevelInfo,
 		Type:            constants.WebhookTypeEmail,
 	})
-	webhookRepository.Create(&entities.Webhook{
+	webhookRepository.Create(t.Context(), &entities.Webhook{
 		ID:              "wh-2",
 		TenantId:        "tenant-1",
 		TrafficSourceId: "ts-1",
@@ -198,7 +198,7 @@ func TestUpdateUseCase_Handle_AlreadyExists(t *testing.T) {
 
 	takenType := constants.WebhookTypeSms
 
-	_, err := useCase.Handle(&webhookUseCases.UpdateInput{
+	_, err := useCase.Handle(t.Context(), &webhookUseCases.UpdateInput{
 		Type:      &takenType, // wh-1 tries to take wh-2's (Level, Type)
 		TenantId:  "tenant-1",
 		WebhookId: "wh-1",
@@ -214,7 +214,7 @@ func TestUpdateUseCase_Handle_AlreadyExists(t *testing.T) {
 		t.Errorf("Kind = %v, expected %v", domainErr.Kind, domainErrors.KindAlreadyExists)
 	}
 
-	stillOld, _ := webhookRepository.FindById("tenant-1", "wh-1")
+	stillOld, _ := webhookRepository.FindById(t.Context(), "tenant-1", "wh-1")
 
 	if stillOld.Type != constants.WebhookTypeEmail {
 		t.Errorf("Type = %q, expected %q (should not have changed)", stillOld.Type, constants.WebhookTypeEmail)
@@ -229,7 +229,7 @@ func TestUpdateUseCase_Handle_WebhookFindByIdFailure(t *testing.T) {
 
 	newValue := "new-value"
 
-	_, err := useCase.Handle(&webhookUseCases.UpdateInput{
+	_, err := useCase.Handle(t.Context(), &webhookUseCases.UpdateInput{
 		Value:     &newValue,
 		TenantId:  "tenant-1",
 		WebhookId: "wh-1",
@@ -242,7 +242,7 @@ func TestUpdateUseCase_Handle_WebhookFindByIdFailure(t *testing.T) {
 
 func TestUpdateUseCase_Handle_FindByLevelFailure(t *testing.T) {
 	webhookRepository := newFakeWebhookRepository()
-	webhookRepository.Create(&entities.Webhook{
+	webhookRepository.Create(t.Context(), &entities.Webhook{
 		ID:              "wh-1",
 		TenantId:        "tenant-1",
 		TrafficSourceId: "ts-1",
@@ -257,7 +257,7 @@ func TestUpdateUseCase_Handle_FindByLevelFailure(t *testing.T) {
 	// duplicate check (and this forced failure) would never even run.
 	newType := constants.WebhookTypeSms
 
-	_, err := useCase.Handle(&webhookUseCases.UpdateInput{
+	_, err := useCase.Handle(t.Context(), &webhookUseCases.UpdateInput{
 		Type:      &newType,
 		TenantId:  "tenant-1",
 		WebhookId: "wh-1",
@@ -270,14 +270,14 @@ func TestUpdateUseCase_Handle_FindByLevelFailure(t *testing.T) {
 
 func TestUpdateUseCase_Handle_UpdateFailure(t *testing.T) {
 	webhookRepository := newFakeWebhookRepository()
-	webhookRepository.Create(&entities.Webhook{ID: "wh-1", TenantId: "tenant-1", TrafficSourceId: "ts-1"})
+	webhookRepository.Create(t.Context(), &entities.Webhook{ID: "wh-1", TenantId: "tenant-1", TrafficSourceId: "ts-1"})
 	webhookRepository.forcedUpdateErr = errors.New("failed to persist")
 
 	useCase := webhookUseCases.NewUpdateUseCase(webhookRepository, fakeDateGenerator{now: time.Now()})
 
 	newValue := "new-value"
 
-	_, err := useCase.Handle(&webhookUseCases.UpdateInput{
+	_, err := useCase.Handle(t.Context(), &webhookUseCases.UpdateInput{
 		Value:     &newValue,
 		TenantId:  "tenant-1",
 		WebhookId: "wh-1",
@@ -310,7 +310,7 @@ func TestUpdateUseCase_Handle_InvalidInput_ChangesNothing(t *testing.T) {
 			originalUpdatedAt := time.Date(2023, 1, 1, 12, 0, 0, 0, time.UTC)
 
 			webhookRepository := newFakeWebhookRepository()
-			webhookRepository.Create(&entities.Webhook{
+			webhookRepository.Create(t.Context(), &entities.Webhook{
 				ID:              "wh-1",
 				TenantId:        "tenant-1",
 				TrafficSourceId: "ts-1",
@@ -326,7 +326,7 @@ func TestUpdateUseCase_Handle_InvalidInput_ChangesNothing(t *testing.T) {
 			input.TenantId = "tenant-1"
 			input.WebhookId = "wh-1"
 
-			result, err := useCase.Handle(&input)
+			result, err := useCase.Handle(t.Context(), &input)
 
 			if result != nil {
 				t.Errorf("expected nil result, got %+v", result)
@@ -342,7 +342,7 @@ func TestUpdateUseCase_Handle_InvalidInput_ChangesNothing(t *testing.T) {
 				t.Errorf("Kind = %v, expected %v", domainErr.Kind, domainErrors.KindInvalidInput)
 			}
 
-			stored, _ := webhookRepository.FindById("tenant-1", "wh-1")
+			stored, _ := webhookRepository.FindById(t.Context(), "tenant-1", "wh-1")
 
 			if stored.Level != constants.WebhookLevelInfo || stored.Type != constants.WebhookTypeEmail || stored.Value != "old-value" {
 				t.Errorf("stored webhook was modified: %+v", stored)
@@ -353,4 +353,21 @@ func TestUpdateUseCase_Handle_InvalidInput_ChangesNothing(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestUpdateUseCase_Handle_PropagatesContext(t *testing.T) {
+	_, webhookRepository := seedWebhookRepositories(t)
+
+	newType := constants.WebhookTypeSms
+
+	_, err := webhookUseCases.NewUpdateUseCase(webhookRepository, fakeDateGenerator{now: time.Now()}).Handle(
+		taggedContext(t),
+		&webhookUseCases.UpdateInput{Type: &newType, TenantId: "tenant-1", WebhookId: "wh-1"},
+	)
+
+	if err != nil {
+		t.Fatalf("expected no error, got %v", err)
+	}
+
+	assertPropagated(t, "webhook repository", webhookRepository.contexts, 3) // FindById, FindByLevel, Update
 }

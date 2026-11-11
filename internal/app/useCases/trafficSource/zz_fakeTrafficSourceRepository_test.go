@@ -1,6 +1,8 @@
 package trafficSourceUseCases_test
 
 import (
+	"context"
+
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/entities"
 	domainErrors "github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/errors"
 )
@@ -10,6 +12,9 @@ import (
 // Update/Delete only touch rows that belong to the entity's tenant.
 type fakeTrafficSourceRepository struct {
 	data map[string]*entities.TrafficSource
+
+	// contexts records the ctx of every call, so tests can assert it was propagated.
+	contexts []context.Context
 
 	forcedFindAllErr      error
 	forcedFindByIdErr     error
@@ -23,7 +28,9 @@ func newFakeTrafficSourceRepository() *fakeTrafficSourceRepository {
 	return &fakeTrafficSourceRepository{data: make(map[string]*entities.TrafficSource)}
 }
 
-func (f *fakeTrafficSourceRepository) FindAll(tenantId string) ([]*entities.TrafficSource, error) {
+func (f *fakeTrafficSourceRepository) FindAll(ctx context.Context, tenantId string) ([]*entities.TrafficSource, error) {
+	f.contexts = append(f.contexts, ctx)
+
 	if f.forcedFindAllErr != nil {
 		return nil, f.forcedFindAllErr
 	}
@@ -39,7 +46,9 @@ func (f *fakeTrafficSourceRepository) FindAll(tenantId string) ([]*entities.Traf
 	return result, nil
 }
 
-func (f *fakeTrafficSourceRepository) FindById(tenantId string, trafficSourceId string) (*entities.TrafficSource, error) {
+func (f *fakeTrafficSourceRepository) FindById(ctx context.Context, tenantId string, trafficSourceId string) (*entities.TrafficSource, error) {
+	f.contexts = append(f.contexts, ctx)
+
 	if f.forcedFindByIdErr != nil {
 		return nil, f.forcedFindByIdErr
 	}
@@ -53,7 +62,9 @@ func (f *fakeTrafficSourceRepository) FindById(tenantId string, trafficSourceId 
 	return trafficSource, nil
 }
 
-func (f *fakeTrafficSourceRepository) FindByDomain(tenantId string, trafficSourceDomain string) (*entities.TrafficSource, error) {
+func (f *fakeTrafficSourceRepository) FindByDomain(ctx context.Context, tenantId string, trafficSourceDomain string) (*entities.TrafficSource, error) {
+	f.contexts = append(f.contexts, ctx)
+
 	if f.forcedFindByDomainErr != nil {
 		return nil, f.forcedFindByDomainErr
 	}
@@ -67,7 +78,9 @@ func (f *fakeTrafficSourceRepository) FindByDomain(tenantId string, trafficSourc
 	return nil, nil
 }
 
-func (f *fakeTrafficSourceRepository) Create(trafficSource *entities.TrafficSource) error {
+func (f *fakeTrafficSourceRepository) Create(ctx context.Context, trafficSource *entities.TrafficSource) error {
+	f.contexts = append(f.contexts, ctx)
+
 	if f.forcedCreateErr != nil {
 		return f.forcedCreateErr
 	}
@@ -76,7 +89,9 @@ func (f *fakeTrafficSourceRepository) Create(trafficSource *entities.TrafficSour
 	return nil
 }
 
-func (f *fakeTrafficSourceRepository) Update(trafficSource *entities.TrafficSource) error {
+func (f *fakeTrafficSourceRepository) Update(ctx context.Context, trafficSource *entities.TrafficSource) error {
+	f.contexts = append(f.contexts, ctx)
+
 	if f.forcedUpdateErr != nil {
 		return f.forcedUpdateErr
 	}
@@ -91,7 +106,9 @@ func (f *fakeTrafficSourceRepository) Update(trafficSource *entities.TrafficSour
 	return nil
 }
 
-func (f *fakeTrafficSourceRepository) Delete(trafficSource *entities.TrafficSource) error {
+func (f *fakeTrafficSourceRepository) Delete(ctx context.Context, trafficSource *entities.TrafficSource) error {
+	f.contexts = append(f.contexts, ctx)
+
 	if f.forcedDeleteErr != nil {
 		return f.forcedDeleteErr
 	}

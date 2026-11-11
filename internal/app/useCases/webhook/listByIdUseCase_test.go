@@ -12,7 +12,7 @@ import (
 
 func TestListByIdUseCase_Handle_Success(t *testing.T) {
 	webhookRepository := newFakeWebhookRepository()
-	webhookRepository.Create(&entities.Webhook{
+	webhookRepository.Create(t.Context(), &entities.Webhook{
 		ID:       "wh-1",
 		TenantId: "tenant-1",
 		Type:     constants.WebhookTypeEmail,
@@ -21,7 +21,7 @@ func TestListByIdUseCase_Handle_Success(t *testing.T) {
 
 	useCase := webhookUseCases.NewListByIdUseCase(webhookRepository)
 
-	result, err := useCase.Handle("tenant-1", "wh-1")
+	result, err := useCase.Handle(t.Context(), "tenant-1", "wh-1")
 
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
@@ -40,7 +40,7 @@ func TestListByIdUseCase_Handle_NotFound(t *testing.T) {
 	webhookRepository := newFakeWebhookRepository()
 	useCase := webhookUseCases.NewListByIdUseCase(webhookRepository)
 
-	_, err := useCase.Handle("tenant-1", "does-not-exist")
+	_, err := useCase.Handle(t.Context(), "tenant-1", "does-not-exist")
 
 	var domainErr *domainErrors.DomainError
 
@@ -57,11 +57,11 @@ func TestListByIdUseCase_Handle_NotFound(t *testing.T) {
 // doesn't exist.
 func TestListByIdUseCase_Handle_OtherTenant(t *testing.T) {
 	webhookRepository := newFakeWebhookRepository()
-	webhookRepository.Create(&entities.Webhook{ID: "wh-1", TenantId: "tenant-2"})
+	webhookRepository.Create(t.Context(), &entities.Webhook{ID: "wh-1", TenantId: "tenant-2"})
 
 	useCase := webhookUseCases.NewListByIdUseCase(webhookRepository)
 
-	result, err := useCase.Handle("tenant-1", "wh-1")
+	result, err := useCase.Handle(t.Context(), "tenant-1", "wh-1")
 
 	if result != nil {
 		t.Errorf("expected nil result, got %v", result)
@@ -84,9 +84,21 @@ func TestListByIdUseCase_Handle_RepositoryFailure(t *testing.T) {
 
 	useCase := webhookUseCases.NewListByIdUseCase(webhookRepository)
 
-	_, err := useCase.Handle("tenant-1", "wh-1")
+	_, err := useCase.Handle(t.Context(), "tenant-1", "wh-1")
 
 	if !errors.Is(err, webhookRepository.forcedFindByIdErr) {
 		t.Errorf("err = %v, expected %v", err, webhookRepository.forcedFindByIdErr)
 	}
+}
+
+func TestListByIdUseCase_Handle_PropagatesContext(t *testing.T) {
+	_, webhookRepository := seedWebhookRepositories(t)
+
+	_, err := webhookUseCases.NewListByIdUseCase(webhookRepository).Handle(taggedContext(t), "tenant-1", "wh-1")
+
+	if err != nil {
+		t.Fatalf("expected no error, got %v", err)
+	}
+
+	assertPropagated(t, "webhook repository", webhookRepository.contexts, 1) // FindById
 }

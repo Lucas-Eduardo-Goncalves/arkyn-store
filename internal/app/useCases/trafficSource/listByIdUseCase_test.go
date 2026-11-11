@@ -11,12 +11,12 @@ import (
 
 func TestListByIdUseCase_Handle_Success(t *testing.T) {
 	repository := newFakeTrafficSourceRepository()
-	repository.Create(&entities.TrafficSource{ID: "ts-1", TenantId: "tenant-1", Name: "Google Ads"})
-	repository.Create(&entities.TrafficSource{ID: "ts-2", TenantId: "tenant-1", Name: "Meta Ads"})
+	repository.Create(t.Context(), &entities.TrafficSource{ID: "ts-1", TenantId: "tenant-1", Name: "Google Ads"})
+	repository.Create(t.Context(), &entities.TrafficSource{ID: "ts-2", TenantId: "tenant-1", Name: "Meta Ads"})
 
 	useCase := trafficSourceUseCases.NewListByIdUseCase(repository)
 
-	result, err := useCase.Handle("tenant-1", "ts-2")
+	result, err := useCase.Handle(t.Context(), "tenant-1", "ts-2")
 
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
@@ -35,7 +35,7 @@ func TestListByIdUseCase_Handle_NotFound(t *testing.T) {
 	repository := newFakeTrafficSourceRepository()
 	useCase := trafficSourceUseCases.NewListByIdUseCase(repository)
 
-	_, err := useCase.Handle("tenant-1", "does-not-exist")
+	_, err := useCase.Handle(t.Context(), "tenant-1", "does-not-exist")
 
 	var domainErr *domainErrors.DomainError
 
@@ -52,11 +52,11 @@ func TestListByIdUseCase_Handle_NotFound(t *testing.T) {
 // like it doesn't exist.
 func TestListByIdUseCase_Handle_OtherTenant(t *testing.T) {
 	repository := newFakeTrafficSourceRepository()
-	repository.Create(&entities.TrafficSource{ID: "ts-1", TenantId: "tenant-2"})
+	repository.Create(t.Context(), &entities.TrafficSource{ID: "ts-1", TenantId: "tenant-2"})
 
 	useCase := trafficSourceUseCases.NewListByIdUseCase(repository)
 
-	result, err := useCase.Handle("tenant-1", "ts-1")
+	result, err := useCase.Handle(t.Context(), "tenant-1", "ts-1")
 
 	if result != nil {
 		t.Errorf("expected nil result, got %v", result)
@@ -79,9 +79,23 @@ func TestListByIdUseCase_Handle_RepositoryFailure(t *testing.T) {
 
 	useCase := trafficSourceUseCases.NewListByIdUseCase(repository)
 
-	_, err := useCase.Handle("tenant-1", "ts-1")
+	_, err := useCase.Handle(t.Context(), "tenant-1", "ts-1")
 
 	if !errors.Is(err, repository.forcedFindByIdErr) {
 		t.Errorf("err = %v, expected %v", err, repository.forcedFindByIdErr)
 	}
+}
+
+func TestListByIdUseCase_Handle_PropagatesContext(t *testing.T) {
+	repository := newFakeTrafficSourceRepository()
+	repository.Create(t.Context(), &entities.TrafficSource{ID: "ts-1", TenantId: "tenant-1"})
+	repository.contexts = nil
+
+	_, err := trafficSourceUseCases.NewListByIdUseCase(repository).Handle(taggedContext(t), "tenant-1", "ts-1")
+
+	if err != nil {
+		t.Fatalf("expected no error, got %v", err)
+	}
+
+	assertPropagated(t, repository.contexts, 1) // FindById
 }

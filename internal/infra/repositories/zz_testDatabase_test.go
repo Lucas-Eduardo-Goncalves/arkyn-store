@@ -81,7 +81,7 @@ func newWebhook(
 func mustCreateTrafficSource(t *testing.T, db *gorm.DB, trafficSource *entities.TrafficSource) {
 	t.Helper()
 
-	if err := repositories.NewTrafficSourceGormRepository(db).Create(trafficSource); err != nil {
+	if err := repositories.NewTrafficSourceGormRepository(db).Create(t.Context(), trafficSource); err != nil {
 		t.Fatalf("failed to create traffic source %q: %v", trafficSource.ID, err)
 	}
 }
@@ -89,7 +89,7 @@ func mustCreateTrafficSource(t *testing.T, db *gorm.DB, trafficSource *entities.
 func mustCreateWebhook(t *testing.T, db *gorm.DB, webhook *entities.Webhook) {
 	t.Helper()
 
-	if err := repositories.NewWebhookGormRepository(db).Create(webhook); err != nil {
+	if err := repositories.NewWebhookGormRepository(db).Create(t.Context(), webhook); err != nil {
 		t.Fatalf("failed to create webhook %q: %v", webhook.ID, err)
 	}
 }

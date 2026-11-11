@@ -1,6 +1,7 @@
 package trafficSourceControllers
 
 import (
+	"context"
 	"net/http"
 
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/entities"
@@ -10,7 +11,7 @@ import (
 )
 
 type listUseCase interface {
-	Handle(tenantId string) ([]*entities.TrafficSource, error)
+	Handle(ctx context.Context, tenantId string) ([]*entities.TrafficSource, error)
 }
 
 type ListController struct {
@@ -28,7 +29,7 @@ func (c *ListController) Handle(w http.ResponseWriter, r *http.Request) error {
 		return adapters.NewUnauthorized("invalid tenant id")
 	}
 
-	trafficSources, err := c.listUseCase.Handle(tenantId)
+	trafficSources, err := c.listUseCase.Handle(r.Context(), tenantId)
 
 	if err != nil {
 		return err

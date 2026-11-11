@@ -10,13 +10,13 @@ import (
 
 func TestListUseCase_Handle_ReturnsOnlyFromTenant(t *testing.T) {
 	repository := newFakeTrafficSourceRepository()
-	repository.Create(&entities.TrafficSource{ID: "ts-1", TenantId: "tenant-1", Name: "Google Ads"})
-	repository.Create(&entities.TrafficSource{ID: "ts-2", TenantId: "tenant-1", Name: "Meta Ads"})
-	repository.Create(&entities.TrafficSource{ID: "ts-3", TenantId: "tenant-2", Name: "TikTok Ads"})
+	repository.Create(t.Context(), &entities.TrafficSource{ID: "ts-1", TenantId: "tenant-1", Name: "Google Ads"})
+	repository.Create(t.Context(), &entities.TrafficSource{ID: "ts-2", TenantId: "tenant-1", Name: "Meta Ads"})
+	repository.Create(t.Context(), &entities.TrafficSource{ID: "ts-3", TenantId: "tenant-2", Name: "TikTok Ads"})
 
 	useCase := trafficSourceUseCases.NewListUseCase(repository)
 
-	result, err := useCase.Handle("tenant-1")
+	result, err := useCase.Handle(t.Context(), "tenant-1")
 
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
@@ -35,11 +35,11 @@ func TestListUseCase_Handle_ReturnsOnlyFromTenant(t *testing.T) {
 
 func TestListUseCase_Handle_NoTrafficSources(t *testing.T) {
 	repository := newFakeTrafficSourceRepository()
-	repository.Create(&entities.TrafficSource{ID: "ts-1", TenantId: "tenant-2"})
+	repository.Create(t.Context(), &entities.TrafficSource{ID: "ts-1", TenantId: "tenant-2"})
 
 	useCase := trafficSourceUseCases.NewListUseCase(repository)
 
-	result, err := useCase.Handle("tenant-1")
+	result, err := useCase.Handle(t.Context(), "tenant-1")
 
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
@@ -56,9 +56,23 @@ func TestListUseCase_Handle_RepositoryFailure(t *testing.T) {
 
 	useCase := trafficSourceUseCases.NewListUseCase(repository)
 
-	_, err := useCase.Handle("tenant-1")
+	_, err := useCase.Handle(t.Context(), "tenant-1")
 
 	if !errors.Is(err, repository.forcedFindAllErr) {
 		t.Errorf("err = %v, expected %v", err, repository.forcedFindAllErr)
 	}
+}
+
+func TestListUseCase_Handle_PropagatesContext(t *testing.T) {
+	repository := newFakeTrafficSourceRepository()
+	repository.Create(t.Context(), &entities.TrafficSource{ID: "ts-1", TenantId: "tenant-1"})
+	repository.contexts = nil
+
+	_, err := trafficSourceUseCases.NewListUseCase(repository).Handle(taggedContext(t), "tenant-1")
+
+	if err != nil {
+		t.Fatalf("expected no error, got %v", err)
+	}
+
+	assertPropagated(t, repository.contexts, 1) // FindAll
 }

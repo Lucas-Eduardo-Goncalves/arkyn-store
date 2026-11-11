@@ -13,7 +13,7 @@ import (
 func TestUpdateUseCase_Handle_Success(t *testing.T) {
 	repository := newFakeTrafficSourceRepository()
 	originalUpdatedAt := time.Date(2023, 1, 1, 12, 0, 0, 0, time.UTC)
-	repository.Create(&entities.TrafficSource{
+	repository.Create(t.Context(), &entities.TrafficSource{
 		ID:            "ts-1",
 		TenantId:      "tenant-1",
 		Name:          "Old Name",
@@ -26,7 +26,7 @@ func TestUpdateUseCase_Handle_Success(t *testing.T) {
 
 	useCase := trafficSourceUseCases.NewUpdateUseCase(repository, fakeDateGenerator{now: fakeNow})
 
-	result, err := useCase.Handle(&trafficSourceUseCases.UpdateInput{
+	result, err := useCase.Handle(t.Context(), &trafficSourceUseCases.UpdateInput{
 		Name:            &newName,
 		TenantId:        "tenant-1",
 		TrafficSourceId: "ts-1",
@@ -52,7 +52,7 @@ func TestUpdateUseCase_Handle_Success(t *testing.T) {
 		t.Errorf("UpdatedAt = %v, expected %v", result.UpdatedAt, fakeNow)
 	}
 
-	persisted, _ := repository.FindById("tenant-1", "ts-1")
+	persisted, _ := repository.FindById(t.Context(), "tenant-1", "ts-1")
 
 	if persisted.Name != newName {
 		t.Errorf("persisted Name = %q, expected %q", persisted.Name, newName)
@@ -65,7 +65,7 @@ func TestUpdateUseCase_Handle_NotFound(t *testing.T) {
 
 	newName := "New Name"
 
-	_, err := useCase.Handle(&trafficSourceUseCases.UpdateInput{
+	_, err := useCase.Handle(t.Context(), &trafficSourceUseCases.UpdateInput{
 		Name:            &newName,
 		TenantId:        "tenant-1",
 		TrafficSourceId: "does-not-exist",
@@ -86,13 +86,13 @@ func TestUpdateUseCase_Handle_NotFound(t *testing.T) {
 // like it doesn't exist, and must not be changed.
 func TestUpdateUseCase_Handle_OtherTenant(t *testing.T) {
 	repository := newFakeTrafficSourceRepository()
-	repository.Create(&entities.TrafficSource{ID: "ts-1", TenantId: "tenant-2", Name: "Old Name"})
+	repository.Create(t.Context(), &entities.TrafficSource{ID: "ts-1", TenantId: "tenant-2", Name: "Old Name"})
 
 	useCase := trafficSourceUseCases.NewUpdateUseCase(repository, fakeDateGenerator{now: time.Now()})
 
 	newName := "New Name"
 
-	_, err := useCase.Handle(&trafficSourceUseCases.UpdateInput{
+	_, err := useCase.Handle(t.Context(), &trafficSourceUseCases.UpdateInput{
 		Name:            &newName,
 		TenantId:        "tenant-1",
 		TrafficSourceId: "ts-1",
@@ -108,7 +108,7 @@ func TestUpdateUseCase_Handle_OtherTenant(t *testing.T) {
 		t.Errorf("Kind = %v, expected %v", domainErr.Kind, domainErrors.KindNotFound)
 	}
 
-	stillOld, _ := repository.FindById("tenant-2", "ts-1")
+	stillOld, _ := repository.FindById(t.Context(), "tenant-2", "ts-1")
 
 	if stillOld.Name != "Old Name" {
 		t.Errorf("Name = %q, expected %q (should not have changed)", stillOld.Name, "Old Name")
@@ -123,7 +123,7 @@ func TestUpdateUseCase_Handle_FindByIdFailure(t *testing.T) {
 
 	newName := "New Name"
 
-	_, err := useCase.Handle(&trafficSourceUseCases.UpdateInput{
+	_, err := useCase.Handle(t.Context(), &trafficSourceUseCases.UpdateInput{
 		Name:            &newName,
 		TenantId:        "tenant-1",
 		TrafficSourceId: "ts-1",
@@ -136,7 +136,7 @@ func TestUpdateUseCase_Handle_FindByIdFailure(t *testing.T) {
 
 func TestUpdateUseCase_Handle_SameDomain_DoesNotConflict(t *testing.T) {
 	repository := newFakeTrafficSourceRepository()
-	repository.Create(&entities.TrafficSource{
+	repository.Create(t.Context(), &entities.TrafficSource{
 		ID:            "ts-1",
 		TenantId:      "tenant-1",
 		TrafficDomain: "same-domain.com",
@@ -146,7 +146,7 @@ func TestUpdateUseCase_Handle_SameDomain_DoesNotConflict(t *testing.T) {
 
 	sameDomain := "same-domain.com"
 
-	result, err := useCase.Handle(&trafficSourceUseCases.UpdateInput{
+	result, err := useCase.Handle(t.Context(), &trafficSourceUseCases.UpdateInput{
 		TrafficDomain:   &sameDomain,
 		TenantId:        "tenant-1",
 		TrafficSourceId: "ts-1",
@@ -163,14 +163,14 @@ func TestUpdateUseCase_Handle_SameDomain_DoesNotConflict(t *testing.T) {
 
 func TestUpdateUseCase_Handle_DomainAlreadyExists(t *testing.T) {
 	repository := newFakeTrafficSourceRepository()
-	repository.Create(&entities.TrafficSource{ID: "ts-1", TenantId: "tenant-1", TrafficDomain: "old-domain.com"})
-	repository.Create(&entities.TrafficSource{ID: "ts-2", TenantId: "tenant-1", TrafficDomain: "taken-domain.com"})
+	repository.Create(t.Context(), &entities.TrafficSource{ID: "ts-1", TenantId: "tenant-1", TrafficDomain: "old-domain.com"})
+	repository.Create(t.Context(), &entities.TrafficSource{ID: "ts-2", TenantId: "tenant-1", TrafficDomain: "taken-domain.com"})
 
 	useCase := trafficSourceUseCases.NewUpdateUseCase(repository, fakeDateGenerator{now: time.Now()})
 
 	takenDomain := "taken-domain.com"
 
-	_, err := useCase.Handle(&trafficSourceUseCases.UpdateInput{
+	_, err := useCase.Handle(t.Context(), &trafficSourceUseCases.UpdateInput{
 		TrafficDomain:   &takenDomain,
 		TenantId:        "tenant-1",
 		TrafficSourceId: "ts-1",
@@ -186,7 +186,7 @@ func TestUpdateUseCase_Handle_DomainAlreadyExists(t *testing.T) {
 		t.Errorf("Kind = %v, expected %v", domainErr.Kind, domainErrors.KindAlreadyExists)
 	}
 
-	stillOld, _ := repository.FindById("tenant-1", "ts-1")
+	stillOld, _ := repository.FindById(t.Context(), "tenant-1", "ts-1")
 
 	if stillOld.TrafficDomain != "old-domain.com" {
 		t.Errorf("TrafficDomain = %q, expected %q (should not have changed)", stillOld.TrafficDomain, "old-domain.com")
@@ -197,14 +197,14 @@ func TestUpdateUseCase_Handle_DomainAlreadyExists(t *testing.T) {
 // organization must not block this update.
 func TestUpdateUseCase_Handle_DomainTakenInOtherTenant_DoesNotConflict(t *testing.T) {
 	repository := newFakeTrafficSourceRepository()
-	repository.Create(&entities.TrafficSource{ID: "ts-1", TenantId: "tenant-1", TrafficDomain: "old-domain.com"})
-	repository.Create(&entities.TrafficSource{ID: "ts-2", TenantId: "tenant-2", TrafficDomain: "taken-domain.com"})
+	repository.Create(t.Context(), &entities.TrafficSource{ID: "ts-1", TenantId: "tenant-1", TrafficDomain: "old-domain.com"})
+	repository.Create(t.Context(), &entities.TrafficSource{ID: "ts-2", TenantId: "tenant-2", TrafficDomain: "taken-domain.com"})
 
 	useCase := trafficSourceUseCases.NewUpdateUseCase(repository, fakeDateGenerator{now: time.Now()})
 
 	takenDomain := "taken-domain.com"
 
-	result, err := useCase.Handle(&trafficSourceUseCases.UpdateInput{
+	result, err := useCase.Handle(t.Context(), &trafficSourceUseCases.UpdateInput{
 		TrafficDomain:   &takenDomain,
 		TenantId:        "tenant-1",
 		TrafficSourceId: "ts-1",
@@ -221,14 +221,14 @@ func TestUpdateUseCase_Handle_DomainTakenInOtherTenant_DoesNotConflict(t *testin
 
 func TestUpdateUseCase_Handle_FindByDomainFailure(t *testing.T) {
 	repository := newFakeTrafficSourceRepository()
-	repository.Create(&entities.TrafficSource{ID: "ts-1", TenantId: "tenant-1", TrafficDomain: "old-domain.com"})
+	repository.Create(t.Context(), &entities.TrafficSource{ID: "ts-1", TenantId: "tenant-1", TrafficDomain: "old-domain.com"})
 	repository.forcedFindByDomainErr = errors.New("repository failure")
 
 	useCase := trafficSourceUseCases.NewUpdateUseCase(repository, fakeDateGenerator{now: time.Now()})
 
 	newDomain := "new-domain.com"
 
-	_, err := useCase.Handle(&trafficSourceUseCases.UpdateInput{
+	_, err := useCase.Handle(t.Context(), &trafficSourceUseCases.UpdateInput{
 		TrafficDomain:   &newDomain,
 		TenantId:        "tenant-1",
 		TrafficSourceId: "ts-1",
@@ -241,14 +241,14 @@ func TestUpdateUseCase_Handle_FindByDomainFailure(t *testing.T) {
 
 func TestUpdateUseCase_Handle_UpdateFailure(t *testing.T) {
 	repository := newFakeTrafficSourceRepository()
-	repository.Create(&entities.TrafficSource{ID: "ts-1", TenantId: "tenant-1", Name: "Old Name"})
+	repository.Create(t.Context(), &entities.TrafficSource{ID: "ts-1", TenantId: "tenant-1", Name: "Old Name"})
 	repository.forcedUpdateErr = errors.New("failed to persist")
 
 	useCase := trafficSourceUseCases.NewUpdateUseCase(repository, fakeDateGenerator{now: time.Now()})
 
 	newName := "New Name"
 
-	_, err := useCase.Handle(&trafficSourceUseCases.UpdateInput{
+	_, err := useCase.Handle(t.Context(), &trafficSourceUseCases.UpdateInput{
 		Name:            &newName,
 		TenantId:        "tenant-1",
 		TrafficSourceId: "ts-1",
@@ -257,4 +257,23 @@ func TestUpdateUseCase_Handle_UpdateFailure(t *testing.T) {
 	if !errors.Is(err, repository.forcedUpdateErr) {
 		t.Errorf("err = %v, expected %v", err, repository.forcedUpdateErr)
 	}
+}
+
+func TestUpdateUseCase_Handle_PropagatesContext(t *testing.T) {
+	repository := newFakeTrafficSourceRepository()
+	repository.Create(t.Context(), &entities.TrafficSource{ID: "ts-1", TenantId: "tenant-1", TrafficDomain: "old.com"})
+	repository.contexts = nil
+
+	newDomain := "new.com"
+
+	_, err := trafficSourceUseCases.NewUpdateUseCase(repository, fakeDateGenerator{now: time.Now()}).Handle(
+		taggedContext(t),
+		&trafficSourceUseCases.UpdateInput{TrafficDomain: &newDomain, TenantId: "tenant-1", TrafficSourceId: "ts-1"},
+	)
+
+	if err != nil {
+		t.Fatalf("expected no error, got %v", err)
+	}
+
+	assertPropagated(t, repository.contexts, 3) // FindById, FindByDomain, Update
 }

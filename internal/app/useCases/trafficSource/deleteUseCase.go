@@ -1,6 +1,8 @@
 package trafficSourceUseCases
 
 import (
+	"context"
+
 	domainErrors "github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/errors"
 	domainRepositories "github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/repositories"
 )
@@ -17,8 +19,8 @@ func NewDeleteUseCase(
 	}
 }
 
-func (u *DeleteUseCase) Handle(tenantId string, trafficSourceId string) error {
-	trafficSource, err := u.trafficSourceRepository.FindById(tenantId, trafficSourceId)
+func (u *DeleteUseCase) Handle(ctx context.Context, tenantId string, trafficSourceId string) error {
+	trafficSource, err := u.trafficSourceRepository.FindById(ctx, tenantId, trafficSourceId)
 
 	if err != nil {
 		return err
@@ -28,7 +30,7 @@ func (u *DeleteUseCase) Handle(tenantId string, trafficSourceId string) error {
 		return domainErrors.NotFound("traffic source not found")
 	}
 
-	err = u.trafficSourceRepository.Delete(trafficSource)
+	err = u.trafficSourceRepository.Delete(ctx, trafficSource)
 
 	if err != nil {
 		return err

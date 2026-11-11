@@ -1,6 +1,7 @@
 package webhookControllers
 
 import (
+	"context"
 	"net/http"
 
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/infra/adapters"
@@ -8,7 +9,7 @@ import (
 )
 
 type deleteUseCase interface {
-	Handle(tenantId string, webhookId string) error
+	Handle(ctx context.Context, tenantId string, webhookId string) error
 }
 
 type DeleteController struct {
@@ -27,7 +28,7 @@ func (c *DeleteController) Handle(w http.ResponseWriter, r *http.Request) error 
 		return adapters.NewUnauthorized("invalid tenant id")
 	}
 
-	err := c.deleteUseCase.Handle(tenantId, webhookId)
+	err := c.deleteUseCase.Handle(r.Context(), tenantId, webhookId)
 
 	if err != nil {
 		return err

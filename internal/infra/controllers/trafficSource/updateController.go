@@ -1,6 +1,7 @@
 package trafficSourceControllers
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 
@@ -13,7 +14,7 @@ import (
 )
 
 type updateUseCase interface {
-	Handle(input *trafficSourceUseCases.UpdateInput) (*entities.TrafficSource, error)
+	Handle(ctx context.Context, input *trafficSourceUseCases.UpdateInput) (*entities.TrafficSource, error)
 }
 
 type UpdateController struct {
@@ -50,7 +51,7 @@ func (c *UpdateController) Handle(w http.ResponseWriter, r *http.Request) error 
 		return adapters.NewBadRequest(err.Error())
 	}
 
-	trafficSource, err := c.updateUseCase.Handle(&trafficSourceUseCases.UpdateInput{
+	trafficSource, err := c.updateUseCase.Handle(r.Context(), &trafficSourceUseCases.UpdateInput{
 		Name:            request.Name,
 		TrafficDomain:   request.TrafficDomain,
 		TenantId:        tenantId,

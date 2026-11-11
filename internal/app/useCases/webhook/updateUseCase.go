@@ -1,6 +1,8 @@
 package webhookUseCases
 
 import (
+	"context"
+
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/constants"
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/entities"
 	domainErrors "github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/errors"
@@ -31,8 +33,8 @@ func NewUpdateUseCase(
 	}
 }
 
-func (u *UpdateUseCase) Handle(input *UpdateInput) (*entities.Webhook, error) {
-	webhook, err := u.webhookRepository.FindById(input.TenantId, input.WebhookId)
+func (u *UpdateUseCase) Handle(ctx context.Context, input *UpdateInput) (*entities.Webhook, error) {
+	webhook, err := u.webhookRepository.FindById(ctx, input.TenantId, input.WebhookId)
 
 	if err != nil {
 		return nil, err
@@ -53,7 +55,7 @@ func (u *UpdateUseCase) Handle(input *UpdateInput) (*entities.Webhook, error) {
 	}
 
 	if newLevel != webhook.Level || newType != webhook.Type {
-		webhooks, err := u.webhookRepository.FindByLevel(input.TenantId, webhook.TrafficSourceId, newLevel)
+		webhooks, err := u.webhookRepository.FindByLevel(ctx, input.TenantId, webhook.TrafficSourceId, newLevel)
 
 		if err != nil {
 			return nil, err
@@ -75,7 +77,7 @@ func (u *UpdateUseCase) Handle(input *UpdateInput) (*entities.Webhook, error) {
 		return nil, err
 	}
 
-	err = u.webhookRepository.Update(webhook)
+	err = u.webhookRepository.Update(ctx, webhook)
 
 	if err != nil {
 		return nil, err

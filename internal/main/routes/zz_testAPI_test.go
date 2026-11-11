@@ -2,6 +2,7 @@ package routes_test
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -76,6 +77,14 @@ type apiResponse struct {
 func (api *testAPI) do(method string, path string, token string, body string) apiResponse {
 	api.t.Helper()
 
+	return api.doWithContext(api.t.Context(), method, path, token, body)
+}
+
+// doWithContext sends a request carrying the given context, e.g. one that is
+// already canceled, simulating a client that gave up.
+func (api *testAPI) doWithContext(ctx context.Context, method string, path string, token string, body string) apiResponse {
+	api.t.Helper()
+
 	var reader *bytes.Reader
 
 	if body == "" {
@@ -84,7 +93,7 @@ func (api *testAPI) do(method string, path string, token string, body string) ap
 		reader = bytes.NewReader([]byte(body))
 	}
 
-	request := httptest.NewRequest(method, path, reader)
+	request := httptest.NewRequest(method, path, reader).WithContext(ctx)
 
 	if token != "" {
 		request.Header.Set("Authorization", "Bearer "+token)

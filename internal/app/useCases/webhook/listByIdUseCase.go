@@ -1,6 +1,8 @@
 package webhookUseCases
 
 import (
+	"context"
+
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/entities"
 	domainErrors "github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/errors"
 	domainRepositories "github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/repositories"
@@ -14,8 +16,8 @@ func NewListByIdUseCase(webhookRepository domainRepositories.WebhookRepository) 
 	return &ListByIdUseCase{webhookRepository: webhookRepository}
 }
 
-func (u *ListByIdUseCase) Handle(tenantId string, webhookId string) (*entities.Webhook, error) {
-	webhook, err := u.webhookRepository.FindById(tenantId, webhookId)
+func (u *ListByIdUseCase) Handle(ctx context.Context, tenantId string, webhookId string) (*entities.Webhook, error) {
+	webhook, err := u.webhookRepository.FindById(ctx, tenantId, webhookId)
 
 	if err != nil {
 		return nil, err

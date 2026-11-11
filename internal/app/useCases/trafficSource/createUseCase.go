@@ -1,6 +1,8 @@
 package trafficSourceUseCases
 
 import (
+	"context"
+
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/entities"
 	domainErrors "github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/errors"
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/providers"
@@ -31,8 +33,8 @@ func NewCreateUseCase(
 	}
 }
 
-func (u *CreateUseCase) Handle(input *CreateInput) (*entities.TrafficSource, error) {
-	trafficSourceByDomain, err := u.trafficSourceRepository.FindByDomain(input.TenantId, input.TrafficDomain)
+func (u *CreateUseCase) Handle(ctx context.Context, input *CreateInput) (*entities.TrafficSource, error) {
+	trafficSourceByDomain, err := u.trafficSourceRepository.FindByDomain(ctx, input.TenantId, input.TrafficDomain)
 
 	if err != nil {
 		return nil, err
@@ -48,7 +50,7 @@ func (u *CreateUseCase) Handle(input *CreateInput) (*entities.TrafficSource, err
 		u.dateGenerator,
 	)
 
-	err = u.trafficSourceRepository.Create(trafficSource)
+	err = u.trafficSourceRepository.Create(ctx, trafficSource)
 
 	if err != nil {
 		return nil, err

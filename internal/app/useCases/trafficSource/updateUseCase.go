@@ -1,6 +1,8 @@
 package trafficSourceUseCases
 
 import (
+	"context"
+
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/entities"
 	domainErrors "github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/errors"
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/providers"
@@ -29,8 +31,8 @@ func NewUpdateUseCase(
 	}
 }
 
-func (u *UpdateUseCase) Handle(input *UpdateInput) (*entities.TrafficSource, error) {
-	trafficSource, err := u.trafficSourceRepository.FindById(input.TenantId, input.TrafficSourceId)
+func (u *UpdateUseCase) Handle(ctx context.Context, input *UpdateInput) (*entities.TrafficSource, error) {
+	trafficSource, err := u.trafficSourceRepository.FindById(ctx, input.TenantId, input.TrafficSourceId)
 
 	if err != nil {
 		return nil, err
@@ -41,7 +43,7 @@ func (u *UpdateUseCase) Handle(input *UpdateInput) (*entities.TrafficSource, err
 	}
 
 	if input.TrafficDomain != nil && *input.TrafficDomain != trafficSource.TrafficDomain {
-		existingByDomain, err := u.trafficSourceRepository.FindByDomain(input.TenantId, *input.TrafficDomain)
+		existingByDomain, err := u.trafficSourceRepository.FindByDomain(ctx, input.TenantId, *input.TrafficDomain)
 
 		if err != nil {
 			return nil, err
@@ -57,7 +59,7 @@ func (u *UpdateUseCase) Handle(input *UpdateInput) (*entities.TrafficSource, err
 		u.dateGenerator,
 	)
 
-	err = u.trafficSourceRepository.Update(trafficSource)
+	err = u.trafficSourceRepository.Update(ctx, trafficSource)
 
 	if err != nil {
 		return nil, err

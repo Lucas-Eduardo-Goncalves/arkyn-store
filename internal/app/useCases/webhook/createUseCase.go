@@ -1,6 +1,8 @@
 package webhookUseCases
 
 import (
+	"context"
+
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/constants"
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/entities"
 	domainErrors "github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/errors"
@@ -37,8 +39,8 @@ func NewCreateUseCase(
 	}
 }
 
-func (u *CreateUseCase) Handle(input *CreateInput) (*entities.Webhook, error) {
-	trafficSource, err := u.trafficSourceRepository.FindById(input.TenantId, input.TrafficSourceId)
+func (u *CreateUseCase) Handle(ctx context.Context, input *CreateInput) (*entities.Webhook, error) {
+	trafficSource, err := u.trafficSourceRepository.FindById(ctx, input.TenantId, input.TrafficSourceId)
 
 	if err != nil {
 		return nil, err
@@ -48,7 +50,7 @@ func (u *CreateUseCase) Handle(input *CreateInput) (*entities.Webhook, error) {
 		return nil, domainErrors.NotFound("traffic source not found")
 	}
 
-	webhooks, err := u.webhookRepository.FindByLevel(trafficSource.TenantId, trafficSource.ID, input.Level)
+	webhooks, err := u.webhookRepository.FindByLevel(ctx, trafficSource.TenantId, trafficSource.ID, input.Level)
 
 	if err != nil {
 		return nil, err
@@ -70,7 +72,7 @@ func (u *CreateUseCase) Handle(input *CreateInput) (*entities.Webhook, error) {
 		return nil, err
 	}
 
-	err = u.webhookRepository.Create(webhook)
+	err = u.webhookRepository.Create(ctx, webhook)
 
 	if err != nil {
 		return nil, err

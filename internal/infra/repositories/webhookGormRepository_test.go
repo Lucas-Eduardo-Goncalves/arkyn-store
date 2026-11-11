@@ -28,11 +28,11 @@ func TestWebhookGormRepository_CreateAndFindById_RoundTrip(t *testing.T) {
 	original := newWebhook("wh-1", "tenant-1", "ts-1", constants.WebhookLevelFatal, constants.WebhookTypeDiscord, baseTime)
 	original.UpdatedAt = baseTime.Add(time.Hour)
 
-	if err := repository.Create(original); err != nil {
+	if err := repository.Create(t.Context(), original); err != nil {
 		t.Fatalf("expected no error on create, got %v", err)
 	}
 
-	found, err := repository.FindById("tenant-1", "wh-1")
+	found, err := repository.FindById(t.Context(), "tenant-1", "wh-1")
 
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
@@ -65,7 +65,7 @@ func TestWebhookGormRepository_Create_WithoutExistingTrafficSource_Fails(t *test
 	db := newTestDatabase(t)
 	repository := repositories.NewWebhookGormRepository(db)
 
-	err := repository.Create(newWebhook("wh-1", "tenant-1", "does-not-exist", constants.WebhookLevelInfo, constants.WebhookTypeEmail, baseTime))
+	err := repository.Create(t.Context(), newWebhook("wh-1", "tenant-1", "does-not-exist", constants.WebhookLevelInfo, constants.WebhookTypeEmail, baseTime))
 
 	if err == nil {
 		t.Error("expected the foreign key to reject a webhook without a parent traffic source, got no error")
@@ -81,11 +81,11 @@ func TestWebhookGormRepository_Create_DuplicateLevelAndType_Fails(t *testing.T) 
 
 	mustCreateWebhook(t, db, newWebhook("wh-1", "tenant-1", "ts-1", constants.WebhookLevelInfo, constants.WebhookTypeEmail, baseTime))
 
-	err := repository.Create(newWebhook("wh-2", "tenant-1", "ts-1", constants.WebhookLevelInfo, constants.WebhookTypeEmail, baseTime))
+	err := repository.Create(t.Context(), newWebhook("wh-2", "tenant-1", "ts-1", constants.WebhookLevelInfo, constants.WebhookTypeEmail, baseTime))
 
 	assertDomainErrorKind(t, err, domainErrors.KindAlreadyExists)
 
-	notCreated, _ := repository.FindById("tenant-1", "wh-2")
+	notCreated, _ := repository.FindById(t.Context(), "tenant-1", "wh-2")
 
 	if notCreated != nil {
 		t.Errorf("expected the duplicate not to be persisted, got %+v", notCreated)
@@ -112,7 +112,7 @@ func TestWebhookGormRepository_Create_UniquenessBoundaries(t *testing.T) {
 
 			mustCreateWebhook(t, db, newWebhook("wh-1", "tenant-1", "ts-1", constants.WebhookLevelInfo, constants.WebhookTypeEmail, baseTime))
 
-			err := repository.Create(newWebhook("wh-2", "tenant-1", c.parent, c.level, c.kind, baseTime))
+			err := repository.Create(t.Context(), newWebhook("wh-2", "tenant-1", c.parent, c.level, c.kind, baseTime))
 
 			if err != nil {
 				t.Errorf("expected no error, got %v", err)
@@ -130,11 +130,11 @@ func TestWebhookGormRepository_Update_IntoDuplicateLevelAndType_Fails(t *testing
 	mustCreateWebhook(t, db, newWebhook("wh-2", "tenant-1", "ts-1", constants.WebhookLevelInfo, constants.WebhookTypeSms, baseTime))
 
 	// wh-2 tries to become INFO/EMAIL, which wh-1 already is.
-	err := repository.Update(newWebhook("wh-2", "tenant-1", "ts-1", constants.WebhookLevelInfo, constants.WebhookTypeEmail, baseTime))
+	err := repository.Update(t.Context(), newWebhook("wh-2", "tenant-1", "ts-1", constants.WebhookLevelInfo, constants.WebhookTypeEmail, baseTime))
 
 	assertDomainErrorKind(t, err, domainErrors.KindAlreadyExists)
 
-	unchanged, _ := repository.FindById("tenant-1", "wh-2")
+	unchanged, _ := repository.FindById(t.Context(), "tenant-1", "wh-2")
 
 	if unchanged.Type != constants.WebhookTypeSms {
 		t.Errorf("Type = %q, expected %q (should not have changed)", unchanged.Type, constants.WebhookTypeSms)
@@ -145,7 +145,7 @@ func TestWebhookGormRepository_FindById_NotFound(t *testing.T) {
 	db := newTestDatabase(t)
 	repository := repositories.NewWebhookGormRepository(db)
 
-	found, err := repository.FindById("tenant-1", "does-not-exist")
+	found, err := repository.FindById(t.Context(), "tenant-1", "does-not-exist")
 
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
@@ -163,7 +163,7 @@ func TestWebhookGormRepository_FindById_OtherTenant(t *testing.T) {
 
 	mustCreateWebhook(t, db, newWebhook("wh-1", "tenant-2", "ts-other", constants.WebhookLevelInfo, constants.WebhookTypeEmail, baseTime))
 
-	found, err := repository.FindById("tenant-1", "wh-1")
+	found, err := repository.FindById(t.Context(), "tenant-1", "wh-1")
 
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
@@ -183,7 +183,7 @@ func TestWebhookGormRepository_FindById_ReturnsRequestedRowAmongMany(t *testing.
 	mustCreateWebhook(t, db, newWebhook("wh-2", "tenant-1", "ts-1", constants.WebhookLevelFatal, constants.WebhookTypeSms, baseTime))
 
 	for _, id := range []string{"wh-1", "wh-2"} {
-		found, err := repository.FindById("tenant-1", id)
+		found, err := repository.FindById(t.Context(), "tenant-1", id)
 
 		if err != nil {
 			t.Fatalf("expected no error, got %v", err)
@@ -205,7 +205,7 @@ func TestWebhookGormRepository_FindAll_OnlyTrafficSourceAndTenantNewestFirst(t *
 	mustCreateWebhook(t, db, newWebhook("wh-sibling", "tenant-1", "ts-2", constants.WebhookLevelInfo, constants.WebhookTypeEmail, baseTime))
 	mustCreateWebhook(t, db, newWebhook("wh-other", "tenant-2", "ts-other", constants.WebhookLevelInfo, constants.WebhookTypeEmail, baseTime))
 
-	result, err := repository.FindAll("tenant-1", "ts-1")
+	result, err := repository.FindAll(t.Context(), "tenant-1", "ts-1")
 
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
@@ -228,7 +228,7 @@ func TestWebhookGormRepository_FindAll_OtherTenant(t *testing.T) {
 
 	mustCreateWebhook(t, db, newWebhook("wh-1", "tenant-2", "ts-other", constants.WebhookLevelInfo, constants.WebhookTypeEmail, baseTime))
 
-	result, err := repository.FindAll("tenant-1", "ts-other")
+	result, err := repository.FindAll(t.Context(), "tenant-1", "ts-other")
 
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
@@ -250,7 +250,7 @@ func TestWebhookGormRepository_FindByLevel_FiltersByTenantTrafficSourceAndLevel(
 	mustCreateWebhook(t, db, newWebhook("wh-sibling", "tenant-1", "ts-2", constants.WebhookLevelInfo, constants.WebhookTypeEmail, baseTime))
 	mustCreateWebhook(t, db, newWebhook("wh-other", "tenant-2", "ts-other", constants.WebhookLevelInfo, constants.WebhookTypeEmail, baseTime))
 
-	result, err := repository.FindByLevel("tenant-1", "ts-1", constants.WebhookLevelInfo)
+	result, err := repository.FindByLevel(t.Context(), "tenant-1", "ts-1", constants.WebhookLevelInfo)
 
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
@@ -278,11 +278,11 @@ func TestWebhookGormRepository_Update_PersistsAllFields(t *testing.T) {
 	updated.Value = ""
 	updated.UpdatedAt = baseTime.Add(time.Hour)
 
-	if err := repository.Update(updated); err != nil {
+	if err := repository.Update(t.Context(), updated); err != nil {
 		t.Fatalf("expected no error, got %v", err)
 	}
 
-	persisted, _ := repository.FindById("tenant-1", "wh-1")
+	persisted, _ := repository.FindById(t.Context(), "tenant-1", "wh-1")
 
 	if persisted.Level != constants.WebhookLevelFatal || persisted.Type != constants.WebhookTypeSms {
 		t.Errorf("Level/Type = %q/%q, expected FATAL/SMS", persisted.Level, persisted.Type)
@@ -311,11 +311,11 @@ func TestWebhookGormRepository_Update_OtherTenant_DoesNotTouchRow(t *testing.T) 
 	hijack := newWebhook("wh-1", "tenant-2", "ts-other", constants.WebhookLevelFatal, constants.WebhookTypeSms, baseTime)
 	hijack.Value = "https://attacker.example"
 
-	err := repository.Update(hijack)
+	err := repository.Update(t.Context(), hijack)
 
 	assertDomainErrorKind(t, err, domainErrors.KindNotFound)
 
-	persisted, _ := repository.FindById("tenant-1", "wh-1")
+	persisted, _ := repository.FindById(t.Context(), "tenant-1", "wh-1")
 
 	if persisted == nil || persisted.Value != "https://example.com/wh-1" || persisted.TenantId != "tenant-1" {
 		t.Errorf("row was modified by another tenant: %+v", persisted)
@@ -328,11 +328,11 @@ func TestWebhookGormRepository_Update_NonExistent_DoesNotInsert(t *testing.T) {
 	seedTwoTenants(t, db)
 	repository := repositories.NewWebhookGormRepository(db)
 
-	err := repository.Update(newWebhook("ghost", "tenant-1", "ts-1", constants.WebhookLevelInfo, constants.WebhookTypeEmail, baseTime))
+	err := repository.Update(t.Context(), newWebhook("ghost", "tenant-1", "ts-1", constants.WebhookLevelInfo, constants.WebhookTypeEmail, baseTime))
 
 	assertDomainErrorKind(t, err, domainErrors.KindNotFound)
 
-	found, _ := repository.FindById("tenant-1", "ghost")
+	found, _ := repository.FindById(t.Context(), "tenant-1", "ghost")
 
 	if found != nil {
 		t.Errorf("expected Update to never insert, but found %+v", found)
@@ -348,17 +348,17 @@ func TestWebhookGormRepository_Delete_Success(t *testing.T) {
 	mustCreateWebhook(t, db, webhook)
 	mustCreateWebhook(t, db, newWebhook("wh-2", "tenant-1", "ts-1", constants.WebhookLevelFatal, constants.WebhookTypeSms, baseTime))
 
-	if err := repository.Delete(webhook); err != nil {
+	if err := repository.Delete(t.Context(), webhook); err != nil {
 		t.Fatalf("expected no error, got %v", err)
 	}
 
-	deleted, _ := repository.FindById("tenant-1", "wh-1")
+	deleted, _ := repository.FindById(t.Context(), "tenant-1", "wh-1")
 
 	if deleted != nil {
 		t.Error("expected wh-1 to be deleted")
 	}
 
-	untouched, _ := repository.FindById("tenant-1", "wh-2")
+	untouched, _ := repository.FindById(t.Context(), "tenant-1", "wh-2")
 
 	if untouched == nil {
 		t.Error("expected wh-2 to still exist")
@@ -372,11 +372,11 @@ func TestWebhookGormRepository_Delete_OtherTenant_DoesNotTouchRow(t *testing.T) 
 
 	mustCreateWebhook(t, db, newWebhook("wh-1", "tenant-1", "ts-1", constants.WebhookLevelInfo, constants.WebhookTypeEmail, baseTime))
 
-	err := repository.Delete(newWebhook("wh-1", "tenant-2", "ts-other", constants.WebhookLevelInfo, constants.WebhookTypeEmail, baseTime))
+	err := repository.Delete(t.Context(), newWebhook("wh-1", "tenant-2", "ts-other", constants.WebhookLevelInfo, constants.WebhookTypeEmail, baseTime))
 
 	assertDomainErrorKind(t, err, domainErrors.KindNotFound)
 
-	stillThere, _ := repository.FindById("tenant-1", "wh-1")
+	stillThere, _ := repository.FindById(t.Context(), "tenant-1", "wh-1")
 
 	if stillThere == nil {
 		t.Error("expected the row to survive a delete from another tenant")
@@ -387,7 +387,7 @@ func TestWebhookGormRepository_Delete_NonExistent(t *testing.T) {
 	db := newTestDatabase(t)
 	repository := repositories.NewWebhookGormRepository(db)
 
-	err := repository.Delete(newWebhook("ghost", "tenant-1", "ts-1", constants.WebhookLevelInfo, constants.WebhookTypeEmail, baseTime))
+	err := repository.Delete(t.Context(), newWebhook("ghost", "tenant-1", "ts-1", constants.WebhookLevelInfo, constants.WebhookTypeEmail, baseTime))
 
 	assertDomainErrorKind(t, err, domainErrors.KindNotFound)
 }

@@ -13,7 +13,7 @@ import (
 
 func TestCreateUseCase_Handle_Success(t *testing.T) {
 	trafficSourceRepository := newFakeTrafficSourceRepository()
-	trafficSourceRepository.Create(&entities.TrafficSource{ID: "ts-1", TenantId: "tenant-1"})
+	trafficSourceRepository.Create(t.Context(), &entities.TrafficSource{ID: "ts-1", TenantId: "tenant-1"})
 
 	webhookRepository := newFakeWebhookRepository()
 
@@ -27,7 +27,7 @@ func TestCreateUseCase_Handle_Success(t *testing.T) {
 		fakeUuidGenerator{id: fakeId},
 	)
 
-	result, err := useCase.Handle(&webhookUseCases.CreateInput{
+	result, err := useCase.Handle(t.Context(), &webhookUseCases.CreateInput{
 		Level:           constants.WebhookLevelInfo,
 		Type:            constants.WebhookTypeEmail,
 		Value:           "https://example.com",
@@ -55,7 +55,7 @@ func TestCreateUseCase_Handle_Success(t *testing.T) {
 		t.Errorf("CreatedAt = %v, expected %v", result.CreatedAt, fakeNow)
 	}
 
-	persisted, _ := webhookRepository.FindById("tenant-1", fakeId)
+	persisted, _ := webhookRepository.FindById(t.Context(), "tenant-1", fakeId)
 
 	if persisted == nil {
 		t.Error("expected webhook to be persisted, but it wasn't found")
@@ -66,7 +66,7 @@ func TestCreateUseCase_Handle_Success(t *testing.T) {
 // loaded within the tenant -- never from anywhere else.
 func TestCreateUseCase_Handle_InheritsTenantAndParentFromTrafficSource(t *testing.T) {
 	trafficSourceRepository := newFakeTrafficSourceRepository()
-	trafficSourceRepository.Create(&entities.TrafficSource{ID: "ts-1", TenantId: "tenant-1"})
+	trafficSourceRepository.Create(t.Context(), &entities.TrafficSource{ID: "ts-1", TenantId: "tenant-1"})
 
 	useCase := webhookUseCases.NewCreateUseCase(
 		trafficSourceRepository,
@@ -75,7 +75,7 @@ func TestCreateUseCase_Handle_InheritsTenantAndParentFromTrafficSource(t *testin
 		fakeUuidGenerator{id: "wh-1"},
 	)
 
-	result, err := useCase.Handle(&webhookUseCases.CreateInput{
+	result, err := useCase.Handle(t.Context(), &webhookUseCases.CreateInput{
 		Level:           constants.WebhookLevelInfo,
 		Type:            constants.WebhookTypeEmail,
 		Value:           "https://example.com",
@@ -107,7 +107,7 @@ func TestCreateUseCase_Handle_TrafficSourceNotFound(t *testing.T) {
 		fakeUuidGenerator{id: "wh-1"},
 	)
 
-	_, err := useCase.Handle(&webhookUseCases.CreateInput{
+	_, err := useCase.Handle(t.Context(), &webhookUseCases.CreateInput{
 		Level:           constants.WebhookLevelInfo,
 		Type:            constants.WebhookTypeEmail,
 		Value:           "https://example.com",
@@ -130,7 +130,7 @@ func TestCreateUseCase_Handle_TrafficSourceNotFound(t *testing.T) {
 // like it doesn't exist, and no webhook may be created under it.
 func TestCreateUseCase_Handle_TrafficSourceFromOtherTenant(t *testing.T) {
 	trafficSourceRepository := newFakeTrafficSourceRepository()
-	trafficSourceRepository.Create(&entities.TrafficSource{ID: "ts-1", TenantId: "tenant-2"})
+	trafficSourceRepository.Create(t.Context(), &entities.TrafficSource{ID: "ts-1", TenantId: "tenant-2"})
 
 	webhookRepository := newFakeWebhookRepository()
 
@@ -141,7 +141,7 @@ func TestCreateUseCase_Handle_TrafficSourceFromOtherTenant(t *testing.T) {
 		fakeUuidGenerator{id: "wh-1"},
 	)
 
-	_, err := useCase.Handle(&webhookUseCases.CreateInput{
+	_, err := useCase.Handle(t.Context(), &webhookUseCases.CreateInput{
 		Level:           constants.WebhookLevelInfo,
 		Type:            constants.WebhookTypeEmail,
 		Value:           "https://example.com",
@@ -177,7 +177,7 @@ func TestCreateUseCase_Handle_TrafficSourceFindByIdFailure(t *testing.T) {
 		fakeUuidGenerator{id: "wh-1"},
 	)
 
-	_, err := useCase.Handle(&webhookUseCases.CreateInput{
+	_, err := useCase.Handle(t.Context(), &webhookUseCases.CreateInput{
 		Level:           constants.WebhookLevelInfo,
 		Type:            constants.WebhookTypeEmail,
 		Value:           "https://example.com",
@@ -192,10 +192,10 @@ func TestCreateUseCase_Handle_TrafficSourceFindByIdFailure(t *testing.T) {
 
 func TestCreateUseCase_Handle_AlreadyExists(t *testing.T) {
 	trafficSourceRepository := newFakeTrafficSourceRepository()
-	trafficSourceRepository.Create(&entities.TrafficSource{ID: "ts-1", TenantId: "tenant-1"})
+	trafficSourceRepository.Create(t.Context(), &entities.TrafficSource{ID: "ts-1", TenantId: "tenant-1"})
 
 	webhookRepository := newFakeWebhookRepository()
-	webhookRepository.Create(&entities.Webhook{
+	webhookRepository.Create(t.Context(), &entities.Webhook{
 		ID:              "wh-existing",
 		TenantId:        "tenant-1",
 		TrafficSourceId: "ts-1",
@@ -210,7 +210,7 @@ func TestCreateUseCase_Handle_AlreadyExists(t *testing.T) {
 		fakeUuidGenerator{id: "wh-new"},
 	)
 
-	result, err := useCase.Handle(&webhookUseCases.CreateInput{
+	result, err := useCase.Handle(t.Context(), &webhookUseCases.CreateInput{
 		Level:           constants.WebhookLevelInfo,
 		Type:            constants.WebhookTypeEmail,
 		Value:           "https://example.com",
@@ -232,7 +232,7 @@ func TestCreateUseCase_Handle_AlreadyExists(t *testing.T) {
 		t.Errorf("Kind = %v, expected %v", domainErr.Kind, domainErrors.KindAlreadyExists)
 	}
 
-	notCreated, _ := webhookRepository.FindById("tenant-1", "wh-new")
+	notCreated, _ := webhookRepository.FindById(t.Context(), "tenant-1", "wh-new")
 
 	if notCreated != nil {
 		t.Error("expected no new webhook to be created")
@@ -241,7 +241,7 @@ func TestCreateUseCase_Handle_AlreadyExists(t *testing.T) {
 
 func TestCreateUseCase_Handle_FindByLevelFailure(t *testing.T) {
 	trafficSourceRepository := newFakeTrafficSourceRepository()
-	trafficSourceRepository.Create(&entities.TrafficSource{ID: "ts-1", TenantId: "tenant-1"})
+	trafficSourceRepository.Create(t.Context(), &entities.TrafficSource{ID: "ts-1", TenantId: "tenant-1"})
 
 	webhookRepository := newFakeWebhookRepository()
 	webhookRepository.forcedFindByLevelErr = errors.New("repository failure")
@@ -253,7 +253,7 @@ func TestCreateUseCase_Handle_FindByLevelFailure(t *testing.T) {
 		fakeUuidGenerator{id: "wh-1"},
 	)
 
-	_, err := useCase.Handle(&webhookUseCases.CreateInput{
+	_, err := useCase.Handle(t.Context(), &webhookUseCases.CreateInput{
 		Level:           constants.WebhookLevelInfo,
 		Type:            constants.WebhookTypeEmail,
 		Value:           "https://example.com",
@@ -268,7 +268,7 @@ func TestCreateUseCase_Handle_FindByLevelFailure(t *testing.T) {
 
 func TestCreateUseCase_Handle_CreateFailure(t *testing.T) {
 	trafficSourceRepository := newFakeTrafficSourceRepository()
-	trafficSourceRepository.Create(&entities.TrafficSource{ID: "ts-1", TenantId: "tenant-1"})
+	trafficSourceRepository.Create(t.Context(), &entities.TrafficSource{ID: "ts-1", TenantId: "tenant-1"})
 
 	webhookRepository := newFakeWebhookRepository()
 	webhookRepository.forcedCreateErr = errors.New("failed to persist")
@@ -280,7 +280,7 @@ func TestCreateUseCase_Handle_CreateFailure(t *testing.T) {
 		fakeUuidGenerator{id: "wh-1"},
 	)
 
-	_, err := useCase.Handle(&webhookUseCases.CreateInput{
+	_, err := useCase.Handle(t.Context(), &webhookUseCases.CreateInput{
 		Level:           constants.WebhookLevelInfo,
 		Type:            constants.WebhookTypeEmail,
 		Value:           "https://example.com",
@@ -308,7 +308,7 @@ func TestCreateUseCase_Handle_InvalidInput_PersistsNothing(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			trafficSourceRepository := newFakeTrafficSourceRepository()
-			trafficSourceRepository.Create(&entities.TrafficSource{ID: "ts-1", TenantId: "tenant-1"})
+			trafficSourceRepository.Create(t.Context(), &entities.TrafficSource{ID: "ts-1", TenantId: "tenant-1"})
 
 			webhookRepository := newFakeWebhookRepository()
 
@@ -323,7 +323,7 @@ func TestCreateUseCase_Handle_InvalidInput_PersistsNothing(t *testing.T) {
 			input.TenantId = "tenant-1"
 			input.TrafficSourceId = "ts-1"
 
-			result, err := useCase.Handle(&input)
+			result, err := useCase.Handle(t.Context(), &input)
 
 			if result != nil {
 				t.Errorf("expected nil result, got %+v", result)
@@ -344,4 +344,25 @@ func TestCreateUseCase_Handle_InvalidInput_PersistsNothing(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestCreateUseCase_Handle_PropagatesContext(t *testing.T) {
+	trafficSourceRepository, webhookRepository := seedWebhookRepositories(t)
+
+	useCase := webhookUseCases.NewCreateUseCase(trafficSourceRepository, webhookRepository, fakeDateGenerator{now: time.Now()}, fakeUuidGenerator{id: "wh-2"})
+
+	_, err := useCase.Handle(taggedContext(t), &webhookUseCases.CreateInput{
+		Level:           constants.WebhookLevelFatal,
+		Type:            constants.WebhookTypeSms,
+		Value:           "+5511999999999",
+		TenantId:        "tenant-1",
+		TrafficSourceId: "ts-1",
+	})
+
+	if err != nil {
+		t.Fatalf("expected no error, got %v", err)
+	}
+
+	assertPropagated(t, "traffic source repository", trafficSourceRepository.contexts, 1) // FindById
+	assertPropagated(t, "webhook repository", webhookRepository.contexts, 2)              // FindByLevel, Create
 }

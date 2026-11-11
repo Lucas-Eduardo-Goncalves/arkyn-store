@@ -1,12 +1,16 @@
 package domainRepositories
 
-import "github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/entities"
+import (
+	"context"
+
+	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/entities"
+)
 
 type TrafficSourceRepository interface {
-	FindAll(tenantId string) ([]*entities.TrafficSource, error)
-	FindById(tenantId string, trafficSourceId string) (*entities.TrafficSource, error)
-	FindByDomain(tenantId string, trafficSourceDomain string) (*entities.TrafficSource, error)
-	Create(trafficSource *entities.TrafficSource) error
-	Update(trafficSource *entities.TrafficSource) error
-	Delete(trafficSource *entities.TrafficSource) error
+	FindAll(ctx context.Context, tenantId string) ([]*entities.TrafficSource, error)
+	FindById(ctx context.Context, tenantId string, trafficSourceId string) (*entities.TrafficSource, error)
+	FindByDomain(ctx context.Context, tenantId string, trafficSourceDomain string) (*entities.TrafficSource, error)
+	Create(ctx context.Context, trafficSource *entities.TrafficSource) error
+	Update(ctx context.Context, trafficSource *entities.TrafficSource) error
+	Delete(ctx context.Context, trafficSource *entities.TrafficSource) error
 }

@@ -1,6 +1,7 @@
 package webhookControllers
 
 import (
+	"context"
 	"net/http"
 
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/entities"
@@ -10,7 +11,7 @@ import (
 )
 
 type listByIdUseCase interface {
-	Handle(tenantId string, webhookId string) (*entities.Webhook, error)
+	Handle(ctx context.Context, tenantId string, webhookId string) (*entities.Webhook, error)
 }
 
 type ListByIdController struct {
@@ -29,7 +30,7 @@ func (c *ListByIdController) Handle(w http.ResponseWriter, r *http.Request) erro
 		return adapters.NewUnauthorized("invalid tenant id")
 	}
 
-	webhook, err := c.listByIdUseCase.Handle(tenantId, webhookId)
+	webhook, err := c.listByIdUseCase.Handle(r.Context(), tenantId, webhookId)
 
 	if err != nil {
 		return err

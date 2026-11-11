@@ -16,11 +16,11 @@ func TestTrafficSourceGormRepository_CreateAndFindById_RoundTrip(t *testing.T) {
 	original := newTrafficSource("ts-1", "tenant-1", "a.com", baseTime)
 	original.UpdatedAt = baseTime.Add(time.Hour)
 
-	if err := repository.Create(original); err != nil {
+	if err := repository.Create(t.Context(), original); err != nil {
 		t.Fatalf("expected no error on create, got %v", err)
 	}
 
-	found, err := repository.FindById("tenant-1", "ts-1")
+	found, err := repository.FindById(t.Context(), "tenant-1", "ts-1")
 
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
@@ -53,7 +53,7 @@ func TestTrafficSourceGormRepository_FindById_ReturnsRequestedRowAmongMany(t *te
 	mustCreateTrafficSource(t, db, newTrafficSource("ts-3", "tenant-1", "c.com", baseTime.Add(2*time.Minute)))
 
 	for _, id := range []string{"ts-1", "ts-2", "ts-3"} {
-		found, err := repository.FindById("tenant-1", id)
+		found, err := repository.FindById(t.Context(), "tenant-1", id)
 
 		if err != nil {
 			t.Fatalf("expected no error, got %v", err)
@@ -69,7 +69,7 @@ func TestTrafficSourceGormRepository_FindById_NotFound(t *testing.T) {
 	db := newTestDatabase(t)
 	repository := repositories.NewTrafficSourceGormRepository(db)
 
-	found, err := repository.FindById("tenant-1", "does-not-exist")
+	found, err := repository.FindById(t.Context(), "tenant-1", "does-not-exist")
 
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
@@ -86,7 +86,7 @@ func TestTrafficSourceGormRepository_FindById_OtherTenant(t *testing.T) {
 
 	mustCreateTrafficSource(t, db, newTrafficSource("ts-1", "tenant-2", "a.com", baseTime))
 
-	found, err := repository.FindById("tenant-1", "ts-1")
+	found, err := repository.FindById(t.Context(), "tenant-1", "ts-1")
 
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
@@ -105,7 +105,7 @@ func TestTrafficSourceGormRepository_FindAll_OnlyTenantRowsNewestFirst(t *testin
 	mustCreateTrafficSource(t, db, newTrafficSource("ts-new", "tenant-1", "b.com", baseTime.Add(time.Hour)))
 	mustCreateTrafficSource(t, db, newTrafficSource("ts-other", "tenant-2", "c.com", baseTime.Add(2*time.Hour)))
 
-	result, err := repository.FindAll("tenant-1")
+	result, err := repository.FindAll(t.Context(), "tenant-1")
 
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
@@ -124,7 +124,7 @@ func TestTrafficSourceGormRepository_FindAll_Empty(t *testing.T) {
 	db := newTestDatabase(t)
 	repository := repositories.NewTrafficSourceGormRepository(db)
 
-	result, err := repository.FindAll("tenant-1")
+	result, err := repository.FindAll(t.Context(), "tenant-1")
 
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
@@ -142,7 +142,7 @@ func TestTrafficSourceGormRepository_FindByDomain_ScopedByTenant(t *testing.T) {
 	mustCreateTrafficSource(t, db, newTrafficSource("ts-1", "tenant-1", "same.com", baseTime))
 	mustCreateTrafficSource(t, db, newTrafficSource("ts-2", "tenant-2", "same.com", baseTime))
 
-	found, err := repository.FindByDomain("tenant-2", "same.com")
+	found, err := repository.FindByDomain(t.Context(), "tenant-2", "same.com")
 
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
@@ -152,7 +152,7 @@ func TestTrafficSourceGormRepository_FindByDomain_ScopedByTenant(t *testing.T) {
 		t.Errorf("expected ts-2, got %+v", found)
 	}
 
-	notFound, err := repository.FindByDomain("tenant-3", "same.com")
+	notFound, err := repository.FindByDomain(t.Context(), "tenant-3", "same.com")
 
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
@@ -169,13 +169,13 @@ func TestTrafficSourceGormRepository_Create_DuplicateDomainInSameTenant_Fails(t 
 
 	mustCreateTrafficSource(t, db, newTrafficSource("ts-1", "tenant-1", "a.com", baseTime))
 
-	err := repository.Create(newTrafficSource("ts-2", "tenant-1", "a.com", baseTime))
+	err := repository.Create(t.Context(), newTrafficSource("ts-2", "tenant-1", "a.com", baseTime))
 
 	// The unique index (tenant_id, traffic_domain) rejects it, and the
 	// repository translates the database error into a domain error (409).
 	assertDomainErrorKind(t, err, domainErrors.KindAlreadyExists)
 
-	notCreated, _ := repository.FindById("tenant-1", "ts-2")
+	notCreated, _ := repository.FindById(t.Context(), "tenant-1", "ts-2")
 
 	if notCreated != nil {
 		t.Errorf("expected the duplicate not to be persisted, got %+v", notCreated)
@@ -189,11 +189,11 @@ func TestTrafficSourceGormRepository_Update_DuplicateDomainInSameTenant_Fails(t 
 	mustCreateTrafficSource(t, db, newTrafficSource("ts-1", "tenant-1", "a.com", baseTime))
 	mustCreateTrafficSource(t, db, newTrafficSource("ts-2", "tenant-1", "b.com", baseTime))
 
-	err := repository.Update(newTrafficSource("ts-2", "tenant-1", "a.com", baseTime))
+	err := repository.Update(t.Context(), newTrafficSource("ts-2", "tenant-1", "a.com", baseTime))
 
 	assertDomainErrorKind(t, err, domainErrors.KindAlreadyExists)
 
-	unchanged, _ := repository.FindById("tenant-1", "ts-2")
+	unchanged, _ := repository.FindById(t.Context(), "tenant-1", "ts-2")
 
 	if unchanged.TrafficDomain != "b.com" {
 		t.Errorf("TrafficDomain = %q, expected %q (should not have changed)", unchanged.TrafficDomain, "b.com")
@@ -206,7 +206,7 @@ func TestTrafficSourceGormRepository_Create_SameDomainInOtherTenant_Succeeds(t *
 
 	mustCreateTrafficSource(t, db, newTrafficSource("ts-1", "tenant-1", "a.com", baseTime))
 
-	if err := repository.Create(newTrafficSource("ts-2", "tenant-2", "a.com", baseTime)); err != nil {
+	if err := repository.Create(t.Context(), newTrafficSource("ts-2", "tenant-2", "a.com", baseTime)); err != nil {
 		t.Errorf("expected the same domain to be allowed in another tenant, got %v", err)
 	}
 }
@@ -221,11 +221,11 @@ func TestTrafficSourceGormRepository_Update_PersistsAllFields(t *testing.T) {
 	updated.Name = ""
 	updated.UpdatedAt = baseTime.Add(time.Hour)
 
-	if err := repository.Update(updated); err != nil {
+	if err := repository.Update(t.Context(), updated); err != nil {
 		t.Fatalf("expected no error, got %v", err)
 	}
 
-	persisted, _ := repository.FindById("tenant-1", "ts-1")
+	persisted, _ := repository.FindById(t.Context(), "tenant-1", "ts-1")
 
 	if persisted.TrafficDomain != "new.com" {
 		t.Errorf("TrafficDomain = %q, expected %q", persisted.TrafficDomain, "new.com")
@@ -252,11 +252,11 @@ func TestTrafficSourceGormRepository_Update_OtherTenant_DoesNotTouchRow(t *testi
 
 	hijack := newTrafficSource("ts-1", "tenant-2", "hijacked.com", baseTime)
 
-	err := repository.Update(hijack)
+	err := repository.Update(t.Context(), hijack)
 
 	assertDomainErrorKind(t, err, domainErrors.KindNotFound)
 
-	persisted, _ := repository.FindById("tenant-1", "ts-1")
+	persisted, _ := repository.FindById(t.Context(), "tenant-1", "ts-1")
 
 	if persisted == nil || persisted.TrafficDomain != "a.com" || persisted.TenantId != "tenant-1" {
 		t.Errorf("row was modified by another tenant: %+v", persisted)
@@ -268,11 +268,11 @@ func TestTrafficSourceGormRepository_Update_NonExistent_DoesNotInsert(t *testing
 	db := newTestDatabase(t)
 	repository := repositories.NewTrafficSourceGormRepository(db)
 
-	err := repository.Update(newTrafficSource("ghost", "tenant-1", "ghost.com", baseTime))
+	err := repository.Update(t.Context(), newTrafficSource("ghost", "tenant-1", "ghost.com", baseTime))
 
 	assertDomainErrorKind(t, err, domainErrors.KindNotFound)
 
-	found, _ := repository.FindById("tenant-1", "ghost")
+	found, _ := repository.FindById(t.Context(), "tenant-1", "ghost")
 
 	if found != nil {
 		t.Errorf("expected Update to never insert, but found %+v", found)
@@ -287,17 +287,17 @@ func TestTrafficSourceGormRepository_Delete_Success(t *testing.T) {
 	mustCreateTrafficSource(t, db, trafficSource)
 	mustCreateTrafficSource(t, db, newTrafficSource("ts-2", "tenant-1", "b.com", baseTime))
 
-	if err := repository.Delete(trafficSource); err != nil {
+	if err := repository.Delete(t.Context(), trafficSource); err != nil {
 		t.Fatalf("expected no error, got %v", err)
 	}
 
-	deleted, _ := repository.FindById("tenant-1", "ts-1")
+	deleted, _ := repository.FindById(t.Context(), "tenant-1", "ts-1")
 
 	if deleted != nil {
 		t.Error("expected ts-1 to be deleted")
 	}
 
-	untouched, _ := repository.FindById("tenant-1", "ts-2")
+	untouched, _ := repository.FindById(t.Context(), "tenant-1", "ts-2")
 
 	if untouched == nil {
 		t.Error("expected ts-2 to still exist")
@@ -310,11 +310,11 @@ func TestTrafficSourceGormRepository_Delete_OtherTenant_DoesNotTouchRow(t *testi
 
 	mustCreateTrafficSource(t, db, newTrafficSource("ts-1", "tenant-1", "a.com", baseTime))
 
-	err := repository.Delete(newTrafficSource("ts-1", "tenant-2", "a.com", baseTime))
+	err := repository.Delete(t.Context(), newTrafficSource("ts-1", "tenant-2", "a.com", baseTime))
 
 	assertDomainErrorKind(t, err, domainErrors.KindNotFound)
 
-	stillThere, _ := repository.FindById("tenant-1", "ts-1")
+	stillThere, _ := repository.FindById(t.Context(), "tenant-1", "ts-1")
 
 	if stillThere == nil {
 		t.Error("expected the row to survive a delete from another tenant")
@@ -325,7 +325,7 @@ func TestTrafficSourceGormRepository_Delete_NonExistent(t *testing.T) {
 	db := newTestDatabase(t)
 	repository := repositories.NewTrafficSourceGormRepository(db)
 
-	err := repository.Delete(newTrafficSource("ghost", "tenant-1", "ghost.com", baseTime))
+	err := repository.Delete(t.Context(), newTrafficSource("ghost", "tenant-1", "ghost.com", baseTime))
 
 	assertDomainErrorKind(t, err, domainErrors.KindNotFound)
 }
@@ -343,17 +343,17 @@ func TestTrafficSourceGormRepository_Delete_CascadesToWebhooks(t *testing.T) {
 	mustCreateWebhook(t, db, newWebhook("wh-2", "tenant-1", "ts-1", constants.WebhookLevelFatal, constants.WebhookTypeSms, baseTime))
 	mustCreateWebhook(t, db, newWebhook("wh-3", "tenant-1", "ts-2", constants.WebhookLevelInfo, constants.WebhookTypeEmail, baseTime))
 
-	if err := trafficSourceRepository.Delete(trafficSource); err != nil {
+	if err := trafficSourceRepository.Delete(t.Context(), trafficSource); err != nil {
 		t.Fatalf("expected no error, got %v", err)
 	}
 
-	orphans, _ := webhookRepository.FindAll("tenant-1", "ts-1")
+	orphans, _ := webhookRepository.FindAll(t.Context(), "tenant-1", "ts-1")
 
 	if len(orphans) != 0 {
 		t.Errorf("expected ON DELETE CASCADE to remove ts-1's webhooks, got %d", len(orphans))
 	}
 
-	others, _ := webhookRepository.FindAll("tenant-1", "ts-2")
+	others, _ := webhookRepository.FindAll(t.Context(), "tenant-1", "ts-2")
 
 	if len(others) != 1 {
 		t.Errorf("expected ts-2's webhook to be untouched, got %d", len(others))

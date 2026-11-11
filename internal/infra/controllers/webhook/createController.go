@@ -1,6 +1,7 @@
 package webhookControllers
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 
@@ -14,7 +15,7 @@ import (
 )
 
 type createUseCase interface {
-	Handle(input *webhookUseCases.CreateInput) (*entities.Webhook, error)
+	Handle(ctx context.Context, input *webhookUseCases.CreateInput) (*entities.Webhook, error)
 }
 
 type CreateController struct {
@@ -52,7 +53,7 @@ func (c *CreateController) Handle(w http.ResponseWriter, r *http.Request) error 
 		return adapters.NewBadRequest(err.Error())
 	}
 
-	webhook, err := c.createUseCase.Handle(&webhookUseCases.CreateInput{
+	webhook, err := c.createUseCase.Handle(r.Context(), &webhookUseCases.CreateInput{
 		Level:           request.Level,
 		Type:            request.Type,
 		Value:           request.Value,

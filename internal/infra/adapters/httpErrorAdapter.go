@@ -1,6 +1,7 @@
 package adapters
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -46,6 +47,14 @@ func toHttpError(err error) *HttpError {
 
 	if errors.As(err, &httpErr) {
 		return httpErr
+	}
+
+	if errors.Is(err, context.Canceled) {
+		return &HttpError{StatusCode: 499, Message: "client closed request"}
+	}
+
+	if errors.Is(err, context.DeadlineExceeded) {
+		return &HttpError{StatusCode: http.StatusGatewayTimeout, Message: "request timeout"}
 	}
 
 	var domainErr *domainErrors.DomainError

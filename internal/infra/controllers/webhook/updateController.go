@@ -1,6 +1,7 @@
 package webhookControllers
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 
@@ -14,7 +15,7 @@ import (
 )
 
 type updateUseCase interface {
-	Handle(input *webhookUseCases.UpdateInput) (*entities.Webhook, error)
+	Handle(ctx context.Context, input *webhookUseCases.UpdateInput) (*entities.Webhook, error)
 }
 
 type UpdateController struct {
@@ -52,7 +53,7 @@ func (c *UpdateController) Handle(w http.ResponseWriter, r *http.Request) error 
 		return adapters.NewBadRequest(err.Error())
 	}
 
-	webhook, err := c.updateUseCase.Handle(&webhookUseCases.UpdateInput{
+	webhook, err := c.updateUseCase.Handle(r.Context(), &webhookUseCases.UpdateInput{
 		Level:     request.Level,
 		Type:      request.Type,
 		Value:     request.Value,

@@ -1,6 +1,7 @@
 package repositories
 
 import (
+	"context"
 	"errors"
 
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/entities"
@@ -20,10 +21,11 @@ func NewTrafficSourceGormRepository(db *gorm.DB) *TrafficSourceGormRepository {
 	return &TrafficSourceGormRepository{db: db}
 }
 
-func (r *TrafficSourceGormRepository) FindAll(tenantId string) ([]*entities.TrafficSource, error) {
+func (r *TrafficSourceGormRepository) FindAll(ctx context.Context, tenantId string) ([]*entities.TrafficSource, error) {
 	var trafficSourceModels []models.TrafficSourceModel
 
 	err := r.db.
+		WithContext(ctx).
 		Scopes(byTenant(tenantId)).
 		Order("created_at DESC").
 		Find(&trafficSourceModels).Error
@@ -41,10 +43,11 @@ func (r *TrafficSourceGormRepository) FindAll(tenantId string) ([]*entities.Traf
 	return trafficSources, nil
 }
 
-func (r *TrafficSourceGormRepository) FindById(tenantId string, trafficSourceId string) (*entities.TrafficSource, error) {
+func (r *TrafficSourceGormRepository) FindById(ctx context.Context, tenantId string, trafficSourceId string) (*entities.TrafficSource, error) {
 	var trafficSourceModel models.TrafficSourceModel
 
 	err := r.db.
+		WithContext(ctx).
 		Scopes(byTenant(tenantId)).
 		Where("id = ?", trafficSourceId).
 		First(&trafficSourceModel).Error
@@ -60,10 +63,11 @@ func (r *TrafficSourceGormRepository) FindById(tenantId string, trafficSourceId 
 	return trafficSourceModel.ToEntity(), nil
 }
 
-func (r *TrafficSourceGormRepository) FindByDomain(tenantId string, trafficSourceDomain string) (*entities.TrafficSource, error) {
+func (r *TrafficSourceGormRepository) FindByDomain(ctx context.Context, tenantId string, trafficSourceDomain string) (*entities.TrafficSource, error) {
 	var trafficSourceModel models.TrafficSourceModel
 
 	err := r.db.
+		WithContext(ctx).
 		Scopes(byTenant(tenantId)).
 		Where("traffic_domain = ?", trafficSourceDomain).
 		First(&trafficSourceModel).Error
@@ -79,8 +83,10 @@ func (r *TrafficSourceGormRepository) FindByDomain(tenantId string, trafficSourc
 	return trafficSourceModel.ToEntity(), nil
 }
 
-func (r *TrafficSourceGormRepository) Create(trafficSource *entities.TrafficSource) error {
-	err := r.db.Create(models.TrafficSourceFromEntity(trafficSource)).Error
+func (r *TrafficSourceGormRepository) Create(ctx context.Context, trafficSource *entities.TrafficSource) error {
+	err := r.db.
+		WithContext(ctx).
+		Create(models.TrafficSourceFromEntity(trafficSource)).Error
 
 	if errors.Is(err, gorm.ErrDuplicatedKey) {
 		return domainErrors.AlreadyExists("there is already a traffic source for this domain")
@@ -89,10 +95,11 @@ func (r *TrafficSourceGormRepository) Create(trafficSource *entities.TrafficSour
 	return err
 }
 
-func (r *TrafficSourceGormRepository) Update(trafficSource *entities.TrafficSource) error {
+func (r *TrafficSourceGormRepository) Update(ctx context.Context, trafficSource *entities.TrafficSource) error {
 	trafficSourceModel := models.TrafficSourceFromEntity(trafficSource)
 
 	result := r.db.
+		WithContext(ctx).
 		Model(&models.TrafficSourceModel{}).
 		Scopes(byTenant(trafficSourceModel.TenantId)).
 		Where("id = ?", trafficSourceModel.ID).
@@ -114,8 +121,9 @@ func (r *TrafficSourceGormRepository) Update(trafficSource *entities.TrafficSour
 	return nil
 }
 
-func (r *TrafficSourceGormRepository) Delete(trafficSource *entities.TrafficSource) error {
+func (r *TrafficSourceGormRepository) Delete(ctx context.Context, trafficSource *entities.TrafficSource) error {
 	result := r.db.
+		WithContext(ctx).
 		Scopes(byTenant(trafficSource.TenantId)).
 		Where("id = ?", trafficSource.ID).
 		Delete(&models.TrafficSourceModel{})

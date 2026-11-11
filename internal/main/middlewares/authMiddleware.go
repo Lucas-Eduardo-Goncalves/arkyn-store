@@ -67,7 +67,7 @@ func (m *AuthMiddleware) Handle(w http.ResponseWriter, r *http.Request) error {
 		return adapters.NewUnauthorized("missing or invalid authorization header")
 	}
 
-	identity, err := m.authGateway.VerifyToken(token)
+	identity, err := m.authGateway.VerifyToken(r.Context(), token)
 
 	if err != nil || identity == nil || identity.TenantId == "" || identity.UserId == "" {
 		return adapters.NewUnauthorized("invalid or expired token")

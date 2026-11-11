@@ -47,7 +47,7 @@ func main() {
 
 	httpServer := &http.Server{
 		Addr:         ":8082",
-		Handler:      mux,
+		Handler:      http.TimeoutHandler(mux, 10*time.Second, `{"message":"request timeout"}`),
 		ReadTimeout:  20 * time.Second,
 		WriteTimeout: 20 * time.Second,
 		IdleTimeout:  10 * time.Second,
