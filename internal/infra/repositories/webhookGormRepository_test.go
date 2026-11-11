@@ -72,6 +72,75 @@ func TestWebhookGormRepository_Create_WithoutExistingTrafficSource_Fails(t *test
 	}
 }
 
+// The unique index (traffic_source_id, level, type) is the safety net for the
+// race between the use case's duplicate check and the insert.
+func TestWebhookGormRepository_Create_DuplicateLevelAndType_Fails(t *testing.T) {
+	db := newTestDatabase(t)
+	seedTwoTenants(t, db)
+	repository := repositories.NewWebhookGormRepository(db)
+
+	mustCreateWebhook(t, db, newWebhook("wh-1", "tenant-1", "ts-1", constants.WebhookLevelInfo, constants.WebhookTypeEmail, baseTime))
+
+	err := repository.Create(newWebhook("wh-2", "tenant-1", "ts-1", constants.WebhookLevelInfo, constants.WebhookTypeEmail, baseTime))
+
+	assertDomainErrorKind(t, err, domainErrors.KindAlreadyExists)
+
+	notCreated, _ := repository.FindById("tenant-1", "wh-2")
+
+	if notCreated != nil {
+		t.Errorf("expected the duplicate not to be persisted, got %+v", notCreated)
+	}
+}
+
+func TestWebhookGormRepository_Create_UniquenessBoundaries(t *testing.T) {
+	cases := []struct {
+		name   string
+		level  constants.WebhookLevel
+		kind   constants.WebhookType
+		parent string
+	}{
+		{name: "same level, other type", level: constants.WebhookLevelInfo, kind: constants.WebhookTypeSms, parent: "ts-1"},
+		{name: "same type, other level", level: constants.WebhookLevelFatal, kind: constants.WebhookTypeEmail, parent: "ts-1"},
+		{name: "same level and type, other traffic source", level: constants.WebhookLevelInfo, kind: constants.WebhookTypeEmail, parent: "ts-2"},
+	}
+
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			db := newTestDatabase(t)
+			seedTwoTenants(t, db)
+			repository := repositories.NewWebhookGormRepository(db)
+
+			mustCreateWebhook(t, db, newWebhook("wh-1", "tenant-1", "ts-1", constants.WebhookLevelInfo, constants.WebhookTypeEmail, baseTime))
+
+			err := repository.Create(newWebhook("wh-2", "tenant-1", c.parent, c.level, c.kind, baseTime))
+
+			if err != nil {
+				t.Errorf("expected no error, got %v", err)
+			}
+		})
+	}
+}
+
+func TestWebhookGormRepository_Update_IntoDuplicateLevelAndType_Fails(t *testing.T) {
+	db := newTestDatabase(t)
+	seedTwoTenants(t, db)
+	repository := repositories.NewWebhookGormRepository(db)
+
+	mustCreateWebhook(t, db, newWebhook("wh-1", "tenant-1", "ts-1", constants.WebhookLevelInfo, constants.WebhookTypeEmail, baseTime))
+	mustCreateWebhook(t, db, newWebhook("wh-2", "tenant-1", "ts-1", constants.WebhookLevelInfo, constants.WebhookTypeSms, baseTime))
+
+	// wh-2 tries to become INFO/EMAIL, which wh-1 already is.
+	err := repository.Update(newWebhook("wh-2", "tenant-1", "ts-1", constants.WebhookLevelInfo, constants.WebhookTypeEmail, baseTime))
+
+	assertDomainErrorKind(t, err, domainErrors.KindAlreadyExists)
+
+	unchanged, _ := repository.FindById("tenant-1", "wh-2")
+
+	if unchanged.Type != constants.WebhookTypeSms {
+		t.Errorf("Type = %q, expected %q (should not have changed)", unchanged.Type, constants.WebhookTypeSms)
+	}
+}
+
 func TestWebhookGormRepository_FindById_NotFound(t *testing.T) {
 	db := newTestDatabase(t)
 	repository := repositories.NewWebhookGormRepository(db)

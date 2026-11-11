@@ -85,7 +85,13 @@ func (r *WebhookGormRepository) FindByLevel(tenantId string, trafficSourceId str
 }
 
 func (r *WebhookGormRepository) Create(webhook *entities.Webhook) error {
-	return r.db.Create(models.WebhookFromEntity(webhook)).Error
+	err := r.db.Create(models.WebhookFromEntity(webhook)).Error
+
+	if errors.Is(err, gorm.ErrDuplicatedKey) {
+		return domainErrors.AlreadyExists("webhook already exists for this type")
+	}
+
+	return err
 }
 
 func (r *WebhookGormRepository) Update(webhook *entities.Webhook) error {
@@ -97,6 +103,10 @@ func (r *WebhookGormRepository) Update(webhook *entities.Webhook) error {
 		Where("id = ?", webhook.ID).
 		Select("*").
 		Updates(webhookModel)
+
+	if errors.Is(result.Error, gorm.ErrDuplicatedKey) {
+		return domainErrors.AlreadyExists("webhook already exists for this type")
+	}
 
 	if result.Error != nil {
 		return result.Error

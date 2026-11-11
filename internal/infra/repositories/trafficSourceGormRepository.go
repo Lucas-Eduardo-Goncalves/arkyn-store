@@ -80,7 +80,13 @@ func (r *TrafficSourceGormRepository) FindByDomain(tenantId string, trafficSourc
 }
 
 func (r *TrafficSourceGormRepository) Create(trafficSource *entities.TrafficSource) error {
-	return r.db.Create(models.TrafficSourceFromEntity(trafficSource)).Error
+	err := r.db.Create(models.TrafficSourceFromEntity(trafficSource)).Error
+
+	if errors.Is(err, gorm.ErrDuplicatedKey) {
+		return domainErrors.AlreadyExists("there is already a traffic source for this domain")
+	}
+
+	return err
 }
 
 func (r *TrafficSourceGormRepository) Update(trafficSource *entities.TrafficSource) error {
@@ -92,6 +98,10 @@ func (r *TrafficSourceGormRepository) Update(trafficSource *entities.TrafficSour
 		Where("id = ?", trafficSourceModel.ID).
 		Select("*").
 		Updates(trafficSourceModel)
+
+	if errors.Is(result.Error, gorm.ErrDuplicatedKey) {
+		return domainErrors.AlreadyExists("there is already a traffic source for this domain")
+	}
 
 	if result.Error != nil {
 		return result.Error

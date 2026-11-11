@@ -9,11 +9,11 @@ import (
 
 type WebhookModel struct {
 	ID              string                 `gorm:"primaryKey"`
-	Level           constants.WebhookLevel `gorm:"not null"`
-	Type            constants.WebhookType  `gorm:"not null"`
+	Level           constants.WebhookLevel `gorm:"not null;uniqueIndex:idx_webhooks_traffic_source_level_type,priority:2"`
+	Type            constants.WebhookType  `gorm:"not null;uniqueIndex:idx_webhooks_traffic_source_level_type,priority:3"`
 	Value           string                 `gorm:"not null"`
-	TrafficSourceId string                 `gorm:"not null;index:idx_webhooks_traffic_source_tenant,priority:1"`
-	TenantId        string                 `gorm:"not null;index:idx_webhooks_traffic_source_tenant,priority:2"`
+	TrafficSourceId string                 `gorm:"not null;uniqueIndex:idx_webhooks_traffic_source_level_type,priority:1"`
+	TenantId        string                 `gorm:"not null"`
 	CreatedAt       time.Time              `gorm:"not null;autoCreateTime:false"`
 	UpdatedAt       time.Time              `gorm:"not null;autoUpdateTime:false"`
 }

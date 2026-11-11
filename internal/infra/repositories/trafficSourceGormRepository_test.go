@@ -171,8 +171,32 @@ func TestTrafficSourceGormRepository_Create_DuplicateDomainInSameTenant_Fails(t 
 
 	err := repository.Create(newTrafficSource("ts-2", "tenant-1", "a.com", baseTime))
 
-	if err == nil {
-		t.Error("expected the unique index (tenant_id, traffic_domain) to reject the duplicate, got no error")
+	// The unique index (tenant_id, traffic_domain) rejects it, and the
+	// repository translates the database error into a domain error (409).
+	assertDomainErrorKind(t, err, domainErrors.KindAlreadyExists)
+
+	notCreated, _ := repository.FindById("tenant-1", "ts-2")
+
+	if notCreated != nil {
+		t.Errorf("expected the duplicate not to be persisted, got %+v", notCreated)
+	}
+}
+
+func TestTrafficSourceGormRepository_Update_DuplicateDomainInSameTenant_Fails(t *testing.T) {
+	db := newTestDatabase(t)
+	repository := repositories.NewTrafficSourceGormRepository(db)
+
+	mustCreateTrafficSource(t, db, newTrafficSource("ts-1", "tenant-1", "a.com", baseTime))
+	mustCreateTrafficSource(t, db, newTrafficSource("ts-2", "tenant-1", "b.com", baseTime))
+
+	err := repository.Update(newTrafficSource("ts-2", "tenant-1", "a.com", baseTime))
+
+	assertDomainErrorKind(t, err, domainErrors.KindAlreadyExists)
+
+	unchanged, _ := repository.FindById("tenant-1", "ts-2")
+
+	if unchanged.TrafficDomain != "b.com" {
+		t.Errorf("TrafficDomain = %q, expected %q (should not have changed)", unchanged.TrafficDomain, "b.com")
 	}
 }
 
