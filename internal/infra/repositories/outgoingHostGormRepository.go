@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 
+	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/constants"
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/entities"
 	domainErrors "github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/errors"
 	domainRepositories "github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/repositories"
@@ -64,13 +65,13 @@ func (r *OutgoingHostGormRepository) FindById(ctx context.Context, tenantId stri
 	return outgoingHostModel.ToEntity(), nil
 }
 
-func (r *OutgoingHostGormRepository) FindByValue(ctx context.Context, tenantId string, trafficSourceId string, value string) (*entities.OutgoingHost, error) {
+func (r *OutgoingHostGormRepository) FindByProtocolAndValue(ctx context.Context, tenantId string, trafficSourceId string, protocol constants.OutgoingHostProtocol, value string) (*entities.OutgoingHost, error) {
 	var outgoingHostModel models.OutgoingHostModel
 
 	err := r.db.
 		WithContext(ctx).
 		Scopes(byTenant(tenantId)).
-		Where("traffic_source_id = ? AND value = ?", trafficSourceId, value).
+		Where("traffic_source_id = ? AND protocol = ? AND value = ?", trafficSourceId, protocol, value).
 		First(&outgoingHostModel).Error
 
 	if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -90,7 +91,7 @@ func (r *OutgoingHostGormRepository) Create(ctx context.Context, outgoingHost *e
 		Create(models.OutgoingHostFromEntity(outgoingHost)).Error
 
 	if errors.Is(err, gorm.ErrDuplicatedKey) {
-		return domainErrors.AlreadyExists("there is already a outgoing host for this value")
+		return entities.OutgoingHostAlreadyExists()
 	}
 
 	return err

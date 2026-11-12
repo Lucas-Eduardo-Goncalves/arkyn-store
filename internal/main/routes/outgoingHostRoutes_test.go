@@ -40,7 +40,8 @@ func TestOutgoingHostAPI_Create_Rejections(t *testing.T) {
 		{"value with protocol", joao, path, `{"value":"https://api.github.com","protocol":"HTTPS"}`, http.StatusBadRequest, "outgoing host must not include the protocol, send it in the protocol field"},
 		{"value with path", joao, path, `{"value":"api.github.com/repos","protocol":"HTTPS"}`, http.StatusBadRequest, "invalid outgoing host"},
 		{"invalid protocol", joao, path, `{"value":"api.github.com","protocol":"FTP"}`, http.StatusBadRequest, "invalid outgoing host protocol"},
-		{"duplicate after normalization", joao, path, `{"value":"API.STRIPE.COM","protocol":"HTTPS"}`, http.StatusConflict, ""},
+		{"duplicate after normalization", joao, path, `{"value":"API.STRIPE.COM","protocol":"HTTPS"}`, http.StatusConflict, "there is already an outgoing host for this protocol and value"},
+		{"empty value", joao, path, `{"value":"   ","protocol":"HTTPS"}`, http.StatusBadRequest, "outgoing host value is required"},
 		{"other organization", pedro, path, `{"value":"api.github.com","protocol":"HTTPS"}`, http.StatusNotFound, "traffic source not found"},
 		{"traffic source does not exist", joao, "/traffic-sources/does-not-exist/outgoing-hosts", `{"value":"api.github.com","protocol":"HTTPS"}`, http.StatusNotFound, "traffic source not found"},
 	}
@@ -63,6 +64,35 @@ func TestOutgoingHostAPI_Create_Rejections(t *testing.T) {
 
 	if len(remaining) != 1 {
 		t.Errorf("rejected requests must not create outgoing hosts, got %d", len(remaining))
+	}
+}
+
+// The same host over HTTP and over HTTPS are two instances, each stored once.
+func TestOutgoingHostAPI_HttpAndHttpsAreDistinctInstances(t *testing.T) {
+	api := newTestAPI(t)
+	trafficSourceId := api.createTrafficSource(joao, "A", "a.com")
+	path := "/traffic-sources/" + trafficSourceId + "/outgoing-hosts"
+
+	api.do(http.MethodPost, path, joao, `{"value":"api.stripe.com","protocol":"HTTPS"}`).expectStatus(t, http.StatusCreated)
+	api.do(http.MethodPost, path, joao, `{"value":"api.stripe.com","protocol":"HTTP"}`).expectStatus(t, http.StatusCreated)
+
+	api.do(http.MethodPost, path, maria, `{"value":"API.stripe.com","protocol":"HTTPS"}`).expectStatus(t, http.StatusConflict)
+	api.do(http.MethodPost, path, maria, `{"value":"API.stripe.com","protocol":"HTTP"}`).expectStatus(t, http.StatusConflict)
+
+	list := api.do(http.MethodGet, path, joao, "").expectStatus(t, http.StatusOK).list(t)
+
+	protocols := map[any]int{}
+
+	for _, host := range list {
+		if host["value"] != "api.stripe.com" {
+			t.Errorf("unexpected host in list: %v", host)
+		}
+
+		protocols[host["protocol"]]++
+	}
+
+	if len(list) != 2 || protocols["HTTPS"] != 1 || protocols["HTTP"] != 1 {
+		t.Errorf("expected exactly one HTTPS and one HTTP instance, got %v", list)
 	}
 }
 

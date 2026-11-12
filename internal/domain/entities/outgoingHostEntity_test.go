@@ -101,6 +101,26 @@ func TestNewOutgoingHost_Success(t *testing.T) {
 	}
 }
 
+// An empty value gets its own message instead of the generic "invalid outgoing
+// host" from normalization, so the client knows the field is simply missing.
+func TestNewOutgoingHost_EmptyValue_IsRequired(t *testing.T) {
+	for name, value := range map[string]string{"empty": "", "blank": "   "} {
+		t.Run(name, func(t *testing.T) {
+			_, err := entities.NewOutgoingHost(
+				&entities.NewOutgoingHostInput{Value: value, Protocol: constants.OutgoingHostProtocolHttps, TrafficSourceId: "ts-1", TenantId: "tenant-1"},
+				&fakeUuidGenerator{id: "oh-1"},
+				&fakeDateGenerator{now: time.Now()},
+			)
+
+			assertInvalidInput(t, err)
+
+			if err.Error() != "outgoing host value is required" {
+				t.Errorf("message = %q, expected %q", err.Error(), "outgoing host value is required")
+			}
+		})
+	}
+}
+
 func TestNewOutgoingHost_InvalidInput(t *testing.T) {
 	cases := map[string]entities.NewOutgoingHostInput{
 		"invalid value":    {Value: "https://api.stripe.com", Protocol: constants.OutgoingHostProtocolHttps},

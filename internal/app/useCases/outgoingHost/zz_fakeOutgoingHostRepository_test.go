@@ -3,14 +3,15 @@ package outgoingHostUseCases_test
 import (
 	"context"
 
+	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/constants"
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/entities"
 	domainErrors "github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/errors"
 )
 
 // fakeOutgoingHostRepository is a real, working, in-memory implementation used
 // only in tests. It honors the same contract as the real repository: every
-// read is scoped by tenant, (traffic source, value) is unique, and Delete only
-// touches rows that belong to the entity's tenant.
+// read is scoped by tenant, (traffic source, protocol, value) is unique, and
+// Delete only touches rows that belong to the entity's tenant.
 type fakeOutgoingHostRepository struct {
 	data map[string]*entities.OutgoingHost
 
@@ -19,11 +20,11 @@ type fakeOutgoingHostRepository struct {
 
 	// escape hatches: only set when a test needs to simulate a technical
 	// failure coming from the repository itself, not a real scenario.
-	forcedFindAllErr     error
-	forcedFindByIdErr    error
-	forcedFindByValueErr error
-	forcedCreateErr      error
-	forcedDeleteErr      error
+	forcedFindAllErr                error
+	forcedFindByIdErr               error
+	forcedFindByProtocolAndValueErr error
+	forcedCreateErr                 error
+	forcedDeleteErr                 error
 }
 
 func newFakeOutgoingHostRepository() *fakeOutgoingHostRepository {
@@ -64,15 +65,15 @@ func (f *fakeOutgoingHostRepository) FindById(ctx context.Context, tenantId stri
 	return outgoingHost, nil
 }
 
-func (f *fakeOutgoingHostRepository) FindByValue(ctx context.Context, tenantId string, trafficSourceId string, value string) (*entities.OutgoingHost, error) {
+func (f *fakeOutgoingHostRepository) FindByProtocolAndValue(ctx context.Context, tenantId string, trafficSourceId string, protocol constants.OutgoingHostProtocol, value string) (*entities.OutgoingHost, error) {
 	f.contexts = append(f.contexts, ctx)
 
-	if f.forcedFindByValueErr != nil {
-		return nil, f.forcedFindByValueErr
+	if f.forcedFindByProtocolAndValueErr != nil {
+		return nil, f.forcedFindByProtocolAndValueErr
 	}
 
 	for _, outgoingHost := range f.data {
-		if outgoingHost.TenantId == tenantId && outgoingHost.TrafficSourceId == trafficSourceId && outgoingHost.Value == value {
+		if outgoingHost.TenantId == tenantId && outgoingHost.TrafficSourceId == trafficSourceId && outgoingHost.Protocol == protocol && outgoingHost.Value == value {
 			return outgoingHost, nil
 		}
 	}
@@ -88,8 +89,8 @@ func (f *fakeOutgoingHostRepository) Create(ctx context.Context, outgoingHost *e
 	}
 
 	for _, existing := range f.data {
-		if existing.TrafficSourceId == outgoingHost.TrafficSourceId && existing.Value == outgoingHost.Value {
-			return domainErrors.AlreadyExists("there is already an outgoing host for this value")
+		if existing.TrafficSourceId == outgoingHost.TrafficSourceId && existing.Protocol == outgoingHost.Protocol && existing.Value == outgoingHost.Value {
+			return entities.OutgoingHostAlreadyExists()
 		}
 	}
 

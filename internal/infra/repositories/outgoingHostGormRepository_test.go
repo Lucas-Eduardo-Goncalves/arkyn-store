@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/constants"
+	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/entities"
 	domainErrors "github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/errors"
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/infra/repositories"
 )
@@ -125,34 +126,50 @@ func TestOutgoingHostGormRepository_FindAll_OnlyTrafficSourceAndTenantNewestFirs
 	}
 }
 
-func TestOutgoingHostGormRepository_FindByValue_ScopedByTenantAndTrafficSource(t *testing.T) {
+func TestOutgoingHostGormRepository_FindByProtocolAndValue(t *testing.T) {
 	db := newTestDatabase(t)
 	seedTwoTenants(t, db)
 	repository := repositories.NewOutgoingHostGormRepository(db)
 
-	mustCreateOutgoingHost(t, db, newOutgoingHost("oh-1", "tenant-1", "ts-1", "api.stripe.com", baseTime))
+	https := constants.OutgoingHostProtocolHttps
+	http := constants.OutgoingHostProtocolHttp
+
+	httpsInstance := newOutgoingHost("oh-https", "tenant-1", "ts-1", "api.stripe.com", baseTime)
+	httpInstance := newOutgoingHost("oh-http", "tenant-1", "ts-1", "api.stripe.com", baseTime)
+	httpInstance.Protocol = http
+
+	mustCreateOutgoingHost(t, db, httpsInstance)
+	mustCreateOutgoingHost(t, db, httpInstance)
 	mustCreateOutgoingHost(t, db, newOutgoingHost("oh-2", "tenant-1", "ts-2", "api.stripe.com", baseTime))
 	mustCreateOutgoingHost(t, db, newOutgoingHost("oh-other", "tenant-2", "ts-other", "api.stripe.com", baseTime))
 
-	found, err := repository.FindByValue(t.Context(), "tenant-1", "ts-2", "api.stripe.com")
+	// Same value, different protocol: each lookup must return its own instance.
+	for protocol, expectedId := range map[constants.OutgoingHostProtocol]string{https: "oh-https", http: "oh-http"} {
+		found, err := repository.FindByProtocolAndValue(t.Context(), "tenant-1", "ts-1", protocol, "api.stripe.com")
 
-	if err != nil {
-		t.Fatalf("expected no error, got %v", err)
+		if err != nil {
+			t.Fatalf("expected no error, got %v", err)
+		}
+
+		if found == nil || found.ID != expectedId || found.Protocol != protocol {
+			t.Errorf("FindByProtocolAndValue(%s) = %+v, expected %s", protocol, found, expectedId)
+		}
 	}
 
-	if found == nil || found.ID != "oh-2" {
-		t.Errorf("expected oh-2, got %+v", found)
-	}
-
-	cases := map[string]struct{ tenantId, trafficSourceId, value string }{
-		"unknown value":                      {"tenant-1", "ts-1", "api.github.com"},
-		"other tenant's traffic source":      {"tenant-1", "ts-other", "api.stripe.com"},
-		"right traffic source, wrong tenant": {"tenant-2", "ts-1", "api.stripe.com"},
+	cases := map[string]struct {
+		tenantId, trafficSourceId string
+		protocol                  constants.OutgoingHostProtocol
+		value                     string
+	}{
+		"unknown value":                      {"tenant-1", "ts-1", https, "api.github.com"},
+		"value exists only over HTTPS":       {"tenant-1", "ts-2", http, "api.stripe.com"},
+		"other tenant's traffic source":      {"tenant-1", "ts-other", https, "api.stripe.com"},
+		"right traffic source, wrong tenant": {"tenant-2", "ts-1", https, "api.stripe.com"},
 	}
 
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
-			found, err := repository.FindByValue(t.Context(), c.tenantId, c.trafficSourceId, c.value)
+			found, err := repository.FindByProtocolAndValue(t.Context(), c.tenantId, c.trafficSourceId, c.protocol, c.value)
 
 			if err != nil {
 				t.Fatalf("expected no error, got %v", err)
@@ -165,9 +182,9 @@ func TestOutgoingHostGormRepository_FindByValue_ScopedByTenantAndTrafficSource(t
 	}
 }
 
-// The unique index (traffic_source_id, value) is the safety net for the race
-// between the use case's duplicate check and the insert.
-func TestOutgoingHostGormRepository_Create_DuplicateValue_Fails(t *testing.T) {
+// The unique index (traffic_source_id, protocol, value) is the safety net for
+// the race between the use case's duplicate check and the insert.
+func TestOutgoingHostGormRepository_Create_DuplicateProtocolAndValue_Fails(t *testing.T) {
 	db := newTestDatabase(t)
 	seedTwoTenants(t, db)
 	repository := repositories.NewOutgoingHostGormRepository(db)
@@ -178,8 +195,39 @@ func TestOutgoingHostGormRepository_Create_DuplicateValue_Fails(t *testing.T) {
 
 	assertDomainErrorKind(t, err, domainErrors.KindAlreadyExists)
 
+	if err.Error() != entities.OutgoingHostAlreadyExists().Error() {
+		t.Errorf("message = %q, expected the shared duplicate message %q", err.Error(), entities.OutgoingHostAlreadyExists().Error())
+	}
+
 	if notCreated, _ := repository.FindById(t.Context(), "tenant-1", "oh-2"); notCreated != nil {
 		t.Errorf("expected the duplicate not to be persisted, got %+v", notCreated)
+	}
+}
+
+// HTTP and HTTPS are two instances of the same host: each is stored once.
+func TestOutgoingHostGormRepository_Create_SameValueOtherProtocol_Succeeds(t *testing.T) {
+	db := newTestDatabase(t)
+	seedTwoTenants(t, db)
+	repository := repositories.NewOutgoingHostGormRepository(db)
+
+	mustCreateOutgoingHost(t, db, newOutgoingHost("oh-https", "tenant-1", "ts-1", "api.stripe.com", baseTime))
+
+	httpInstance := newOutgoingHost("oh-http", "tenant-1", "ts-1", "api.stripe.com", baseTime)
+	httpInstance.Protocol = constants.OutgoingHostProtocolHttp
+
+	if err := repository.Create(t.Context(), httpInstance); err != nil {
+		t.Fatalf("expected the HTTP instance to be allowed next to the HTTPS one, got %v", err)
+	}
+
+	secondHttp := newOutgoingHost("oh-http-2", "tenant-1", "ts-1", "api.stripe.com", baseTime)
+	secondHttp.Protocol = constants.OutgoingHostProtocolHttp
+
+	assertDomainErrorKind(t, repository.Create(t.Context(), secondHttp), domainErrors.KindAlreadyExists)
+
+	hosts, _ := repository.FindAll(t.Context(), "tenant-1", "ts-1")
+
+	if len(hosts) != 2 {
+		t.Errorf("expected exactly one HTTP and one HTTPS instance, got %d hosts", len(hosts))
 	}
 }
 
@@ -286,8 +334,8 @@ func TestOutgoingHostGormRepository_CanceledContext(t *testing.T) {
 		assertCanceled(t, err)
 	})
 
-	t.Run("FindByValue", func(t *testing.T) {
-		_, err := repository.FindByValue(ctx, "tenant-1", "ts-1", "api.stripe.com")
+	t.Run("FindByProtocolAndValue", func(t *testing.T) {
+		_, err := repository.FindByProtocolAndValue(ctx, "tenant-1", "ts-1", constants.OutgoingHostProtocolHttps, "api.stripe.com")
 		assertCanceled(t, err)
 	})
 

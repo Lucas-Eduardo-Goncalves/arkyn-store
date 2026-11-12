@@ -7,6 +7,7 @@ import (
 
 	outgoingHostUseCases "github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/app/useCases/outgoingHost"
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/constants"
+	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/entities"
 	domainErrors "github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/errors"
 )
 
@@ -64,8 +65,39 @@ func TestCreateUseCase_Handle_AlreadyExists_AfterNormalization(t *testing.T) {
 
 	assertDomainErrorKind(t, err, domainErrors.KindAlreadyExists)
 
+	if err.Error() != entities.OutgoingHostAlreadyExists().Error() {
+		t.Errorf("message = %q, expected the shared duplicate message %q", err.Error(), entities.OutgoingHostAlreadyExists().Error())
+	}
+
 	if notCreated, _ := outgoingHostRepository.FindById(t.Context(), "tenant-1", "oh-new"); notCreated != nil {
 		t.Error("expected no new outgoing host to be created")
+	}
+}
+
+// HTTP and HTTPS are two distinct instances of the same host value: the seed
+// holds api.stripe.com over HTTPS, so the HTTP one must be created as well.
+func TestCreateUseCase_Handle_SameValueOtherProtocol_Succeeds(t *testing.T) {
+	trafficSourceRepository, outgoingHostRepository := seedRepositories(t)
+
+	result, err := newCreateUseCase(trafficSourceRepository, outgoingHostRepository).Handle(t.Context(), &outgoingHostUseCases.CreateInput{
+		Value:           "api.stripe.com",
+		Protocol:        constants.OutgoingHostProtocolHttp,
+		TrafficSourceId: "ts-1",
+		TenantId:        "tenant-1",
+	})
+
+	if err != nil {
+		t.Fatalf("expected the HTTP instance to be created alongside the HTTPS one, got %v", err)
+	}
+
+	if result.Protocol != constants.OutgoingHostProtocolHttp || result.Value != "api.stripe.com" {
+		t.Errorf("expected api.stripe.com over HTTP, got %+v", result)
+	}
+
+	hosts, _ := outgoingHostRepository.FindAll(t.Context(), "tenant-1", "ts-1")
+
+	if len(hosts) != 2 {
+		t.Errorf("expected both the HTTP and HTTPS instances to exist, got %d hosts", len(hosts))
 	}
 }
 
@@ -150,8 +182,8 @@ func TestCreateUseCase_Handle_RepositoryFailures(t *testing.T) {
 
 	cases := map[string]func(*fakeTrafficSourceRepository, *fakeOutgoingHostRepository){
 		"traffic source FindById": func(ts *fakeTrafficSourceRepository, _ *fakeOutgoingHostRepository) { ts.forcedFindByIdErr = failure },
-		"outgoing host FindByValue": func(_ *fakeTrafficSourceRepository, oh *fakeOutgoingHostRepository) {
-			oh.forcedFindByValueErr = failure
+		"outgoing host FindByProtocolAndValue": func(_ *fakeTrafficSourceRepository, oh *fakeOutgoingHostRepository) {
+			oh.forcedFindByProtocolAndValueErr = failure
 		},
 		"outgoing host Create": func(_ *fakeTrafficSourceRepository, oh *fakeOutgoingHostRepository) { oh.forcedCreateErr = failure },
 	}
@@ -190,5 +222,5 @@ func TestCreateUseCase_Handle_PropagatesContext(t *testing.T) {
 	}
 
 	assertPropagated(t, "traffic source repository", trafficSourceRepository.contexts, 1) // FindById
-	assertPropagated(t, "outgoing host repository", outgoingHostRepository.contexts, 2)   // FindByValue, Create
+	assertPropagated(t, "outgoing host repository", outgoingHostRepository.contexts, 2)   // FindByProtocolAndValue, Create
 }

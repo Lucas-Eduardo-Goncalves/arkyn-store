@@ -9,9 +9,9 @@ import (
 
 type OutgoingHostModel struct {
 	ID              string                         `gorm:"primaryKey"`
-	Protocol        constants.OutgoingHostProtocol `gorm:"not null"`
-	Value           string                         `gorm:"not null;uniqueIndex:idx_outgoing_hosts_traffic_source_value,priority:2"`
-	TrafficSourceId string                         `gorm:"not null;uniqueIndex:idx_outgoing_hosts_traffic_source_value,priority:1"`
+	Protocol        constants.OutgoingHostProtocol `gorm:"not null;uniqueIndex:idx_outgoing_hosts_traffic_source_protocol_value,priority:2"`
+	Value           string                         `gorm:"not null;uniqueIndex:idx_outgoing_hosts_traffic_source_protocol_value,priority:3"`
+	TrafficSourceId string                         `gorm:"not null;uniqueIndex:idx_outgoing_hosts_traffic_source_protocol_value,priority:1"`
 	TenantId        string                         `gorm:"not null"`
 	CreatedAt       time.Time                      `gorm:"not null;autoCreateTime:false"`
 }

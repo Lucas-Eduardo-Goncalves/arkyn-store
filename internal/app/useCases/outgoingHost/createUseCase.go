@@ -55,14 +55,14 @@ func (u *CreateUseCase) Handle(ctx context.Context, input *CreateInput) (*entiti
 		return nil, err
 	}
 
-	alreadyOutgoingHost, err := u.outgoingHostRepository.FindByValue(ctx, input.TenantId, input.TrafficSourceId, outgoingHostValue)
+	alreadyOutgoingHost, err := u.outgoingHostRepository.FindByProtocolAndValue(ctx, input.TenantId, input.TrafficSourceId, input.Protocol, outgoingHostValue)
 
 	if err != nil {
 		return nil, err
 	}
 
 	if alreadyOutgoingHost != nil {
-		return nil, domainErrors.AlreadyExists("this outgoing host value exists")
+		return nil, entities.OutgoingHostAlreadyExists()
 	}
 
 	outgoingHost, err := entities.NewOutgoingHost(
