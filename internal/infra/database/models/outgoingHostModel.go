@@ -1,0 +1,44 @@
+package models
+
+import (
+	"time"
+
+	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/constants"
+	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/entities"
+)
+
+type OutgoingHostModel struct {
+	ID              string                         `gorm:"primaryKey"`
+	Protocol        constants.OutgoingHostProtocol `gorm:"not null"`
+	Value           string                         `gorm:"not null;uniqueIndex:idx_outgoing_hosts_traffic_source_value,priority:2"`
+	TrafficSourceId string                         `gorm:"not null;uniqueIndex:idx_outgoing_hosts_traffic_source_value,priority:1"`
+	TenantId        string                         `gorm:"not null"`
+	CreatedAt       time.Time                      `gorm:"not null;autoCreateTime:false"`
+}
+
+func (OutgoingHostModel) TableName() string {
+	return "outgoing_hosts"
+}
+
+func OutgoingHostFromEntity(outgoingHost *entities.OutgoingHost) *OutgoingHostModel {
+	return &OutgoingHostModel{
+		ID:              outgoingHost.ID,
+		Protocol:        outgoingHost.Protocol,
+		Value:           outgoingHost.Value,
+		TrafficSourceId: outgoingHost.TrafficSourceId,
+		TenantId:        outgoingHost.TenantId,
+		CreatedAt:       outgoingHost.CreatedAt,
+	}
+}
+
+func (m *OutgoingHostModel) ToEntity() *entities.OutgoingHost {
+	return entities.RestoreOutgoingHost(&entities.RestoreOutgoingHostInput{
+		ID:              m.ID,
+		Value:           m.Value,
+		Protocol:        m.Protocol,
+		TrafficSourceId: m.TrafficSourceId,
+		TenantId:        m.TenantId,
+		CreatedAt:       m.CreatedAt,
+	})
+
+}

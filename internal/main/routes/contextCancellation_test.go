@@ -16,6 +16,7 @@ func TestAPI_CanceledRequestChangesNothing(t *testing.T) {
 
 	trafficSourceId := api.createTrafficSource(joao, "A", "a.com")
 	webhookId := api.createWebhook(joao, trafficSourceId, "INFO", "EMAIL")
+	outgoingHostId := api.createOutgoingHost(joao, trafficSourceId, "api.stripe.com")
 
 	canceled, cancel := context.WithCancel(t.Context())
 	cancel()
@@ -34,6 +35,10 @@ func TestAPI_CanceledRequestChangesNothing(t *testing.T) {
 		{"update webhook", http.MethodPut, "/webhooks/" + webhookId, `{"value":"https://changed.example"}`},
 		{"delete webhook", http.MethodDelete, "/webhooks/" + webhookId, ""},
 		{"get webhook", http.MethodGet, "/webhooks/" + webhookId, ""},
+		{"create outgoing host", http.MethodPost, "/traffic-sources/" + trafficSourceId + "/outgoing-hosts", `{"value":"api.github.com","protocol":"HTTPS"}`},
+		{"list outgoing hosts", http.MethodGet, "/traffic-sources/" + trafficSourceId + "/outgoing-hosts", ""},
+		{"get outgoing host", http.MethodGet, "/outgoing-hosts/" + outgoingHostId, ""},
+		{"delete outgoing host", http.MethodDelete, "/outgoing-hosts/" + outgoingHostId, ""},
 	}
 
 	for _, request := range requests {
@@ -54,5 +59,11 @@ func TestAPI_CanceledRequestChangesNothing(t *testing.T) {
 
 	if len(webhooks) != 1 || webhooks[0]["value"] != "https://example.com/hook" {
 		t.Errorf("webhooks changed by canceled requests: %v", webhooks)
+	}
+
+	outgoingHosts := api.do(http.MethodGet, "/traffic-sources/"+trafficSourceId+"/outgoing-hosts", joao, "").expectStatus(t, http.StatusOK).list(t)
+
+	if len(outgoingHosts) != 1 || outgoingHosts[0]["value"] != "api.stripe.com" {
+		t.Errorf("outgoing hosts changed by canceled requests: %v", outgoingHosts)
 	}
 }

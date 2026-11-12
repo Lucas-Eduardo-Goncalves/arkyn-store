@@ -78,6 +78,25 @@ func newWebhook(
 	}
 }
 
+func newOutgoingHost(id string, tenantId string, trafficSourceId string, value string, createdAt time.Time) *entities.OutgoingHost {
+	return &entities.OutgoingHost{
+		ID:              id,
+		Value:           value,
+		Protocol:        constants.OutgoingHostProtocolHttps,
+		TrafficSourceId: trafficSourceId,
+		TenantId:        tenantId,
+		CreatedAt:       createdAt,
+	}
+}
+
+func mustCreateOutgoingHost(t *testing.T, db *gorm.DB, outgoingHost *entities.OutgoingHost) {
+	t.Helper()
+
+	if err := repositories.NewOutgoingHostGormRepository(db).Create(t.Context(), outgoingHost); err != nil {
+		t.Fatalf("failed to create outgoing host %q: %v", outgoingHost.ID, err)
+	}
+}
+
 func mustCreateTrafficSource(t *testing.T, db *gorm.DB, trafficSource *entities.TrafficSource) {
 	t.Helper()
 

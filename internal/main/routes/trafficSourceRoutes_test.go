@@ -20,6 +20,10 @@ func TestAPI_EveryRouteRequiresAuthentication(t *testing.T) {
 		{http.MethodGet, "/webhooks/wh-1"},
 		{http.MethodPut, "/webhooks/wh-1"},
 		{http.MethodDelete, "/webhooks/wh-1"},
+		{http.MethodGet, "/traffic-sources/ts-1/outgoing-hosts"},
+		{http.MethodPost, "/traffic-sources/ts-1/outgoing-hosts"},
+		{http.MethodGet, "/outgoing-hosts/oh-1"},
+		{http.MethodDelete, "/outgoing-hosts/oh-1"},
 	}
 
 	tokens := map[string]string{

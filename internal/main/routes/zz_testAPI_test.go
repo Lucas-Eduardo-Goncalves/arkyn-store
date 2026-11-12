@@ -57,11 +57,13 @@ func newTestAPI(t *testing.T) *testAPI {
 
 	trafficSourceRepository := repositories.NewTrafficSourceGormRepository(db)
 	webhookRepository := repositories.NewWebhookGormRepository(db)
+	outgoingHostRepository := repositories.NewOutgoingHostGormRepository(db)
 	authGateway := &gateways.MockAuthGateway{}
 
 	mux := http.NewServeMux()
 	routes.RegisterTrafficSourceRoutes(mux, trafficSourceRepository, authGateway)
 	routes.RegisterWebhookRoutes(mux, trafficSourceRepository, webhookRepository, authGateway)
+	routes.RegisterOutgoingHostRoutes(mux, trafficSourceRepository, outgoingHostRepository, authGateway)
 
 	return &testAPI{t: t, mux: mux}
 }
@@ -172,6 +174,16 @@ func (api *testAPI) createTrafficSource(token string, name string, domain string
 	api.t.Helper()
 
 	response := api.do(http.MethodPost, "/traffic-sources", token, `{"name":"`+name+`","trafficDomain":"`+domain+`"}`)
+	response.expectStatus(api.t, http.StatusCreated)
+
+	return response.object(api.t)["id"].(string)
+}
+
+func (api *testAPI) createOutgoingHost(token string, trafficSourceId string, value string) string {
+	api.t.Helper()
+
+	body := `{"value":"` + value + `","protocol":"HTTPS"}`
+	response := api.do(http.MethodPost, "/traffic-sources/"+trafficSourceId+"/outgoing-hosts", token, body)
 	response.expectStatus(api.t, http.StatusCreated)
 
 	return response.object(api.t)["id"].(string)

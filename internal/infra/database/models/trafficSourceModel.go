@@ -14,7 +14,8 @@ type TrafficSourceModel struct {
 	CreatedAt     time.Time `gorm:"not null;autoCreateTime:false"`
 	UpdatedAt     time.Time `gorm:"not null;autoUpdateTime:false"`
 
-	Webhooks []WebhookModel `gorm:"foreignKey:TrafficSourceId;constraint:OnDelete:CASCADE"`
+	Webhooks      []WebhookModel      `gorm:"foreignKey:TrafficSourceId;constraint:OnDelete:CASCADE"`
+	OutgoingHosts []OutgoingHostModel `gorm:"foreignKey:TrafficSourceId;constraint:OnDelete:CASCADE"`
 }
 
 func (TrafficSourceModel) TableName() string {
