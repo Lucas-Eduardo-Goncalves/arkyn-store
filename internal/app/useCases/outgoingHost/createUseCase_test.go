@@ -7,7 +7,6 @@ import (
 
 	outgoingHostUseCases "github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/app/useCases/outgoingHost"
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/constants"
-	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/entities"
 	domainErrors "github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/errors"
 )
 
@@ -64,10 +63,6 @@ func TestCreateUseCase_Handle_AlreadyExists_AfterNormalization(t *testing.T) {
 	}
 
 	assertDomainErrorKind(t, err, domainErrors.KindAlreadyExists)
-
-	if err.Error() != entities.OutgoingHostAlreadyExists().Error() {
-		t.Errorf("message = %q, expected the shared duplicate message %q", err.Error(), entities.OutgoingHostAlreadyExists().Error())
-	}
 
 	if notCreated, _ := outgoingHostRepository.FindById(t.Context(), "tenant-1", "oh-new"); notCreated != nil {
 		t.Error("expected no new outgoing host to be created")

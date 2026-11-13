@@ -10,12 +10,6 @@ import (
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/providers"
 )
 
-// OutgoingHost is an external host a traffic source calls.
-//
-// Its identity is (traffic source, protocol, value): the same host reached
-// over HTTP and over HTTPS is two distinct OutgoingHosts, each stored once.
-// For example, http://api.stripe.com and https://api.stripe.com are two
-// instances that share the value "api.stripe.com".
 type OutgoingHost struct {
 	ID              string
 	Value           string
@@ -80,16 +74,6 @@ func RestoreOutgoingHost(input *RestoreOutgoingHostInput) *OutgoingHost {
 	}
 }
 
-// OutgoingHostAlreadyExists is the single error for a duplicate
-// (traffic source, protocol, value), whether the use case's check or the
-// database's unique index catches it.
-func OutgoingHostAlreadyExists() error {
-	return domainErrors.AlreadyExists("there is already an outgoing host for this protocol and value")
-}
-
-// NormalizeOutgoingHostValue is the single entry point for host values: the
-// use case calls it before looking for duplicates, and NewOutgoingHost calls
-// it before creating the entity, so every rule here applies to both paths.
 func NormalizeOutgoingHostValue(raw string) (string, error) {
 	value := strings.ToLower(strings.TrimSpace(raw))
 

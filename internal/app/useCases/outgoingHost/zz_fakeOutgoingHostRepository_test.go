@@ -90,7 +90,7 @@ func (f *fakeOutgoingHostRepository) Create(ctx context.Context, outgoingHost *e
 
 	for _, existing := range f.data {
 		if existing.TrafficSourceId == outgoingHost.TrafficSourceId && existing.Protocol == outgoingHost.Protocol && existing.Value == outgoingHost.Value {
-			return entities.OutgoingHostAlreadyExists()
+			return domainErrors.AlreadyExists("there is already an outgoing host for this protocol and value")
 		}
 	}
 

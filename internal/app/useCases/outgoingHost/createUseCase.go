@@ -62,7 +62,7 @@ func (u *CreateUseCase) Handle(ctx context.Context, input *CreateInput) (*entiti
 	}
 
 	if alreadyOutgoingHost != nil {
-		return nil, entities.OutgoingHostAlreadyExists()
+		return nil, domainErrors.AlreadyExists("there is already an outgoing host for this protocol and value")
 	}
 
 	outgoingHost, err := entities.NewOutgoingHost(

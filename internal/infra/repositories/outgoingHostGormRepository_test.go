@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/constants"
-	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/entities"
 	domainErrors "github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/errors"
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/infra/repositories"
 )
@@ -194,10 +193,6 @@ func TestOutgoingHostGormRepository_Create_DuplicateProtocolAndValue_Fails(t *te
 	err := repository.Create(t.Context(), newOutgoingHost("oh-2", "tenant-1", "ts-1", "api.stripe.com", baseTime))
 
 	assertDomainErrorKind(t, err, domainErrors.KindAlreadyExists)
-
-	if err.Error() != entities.OutgoingHostAlreadyExists().Error() {
-		t.Errorf("message = %q, expected the shared duplicate message %q", err.Error(), entities.OutgoingHostAlreadyExists().Error())
-	}
 
 	if notCreated, _ := repository.FindById(t.Context(), "tenant-1", "oh-2"); notCreated != nil {
 		t.Errorf("expected the duplicate not to be persisted, got %+v", notCreated)

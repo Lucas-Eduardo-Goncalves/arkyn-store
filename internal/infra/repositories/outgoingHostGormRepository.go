@@ -91,7 +91,7 @@ func (r *OutgoingHostGormRepository) Create(ctx context.Context, outgoingHost *e
 		Create(models.OutgoingHostFromEntity(outgoingHost)).Error
 
 	if errors.Is(err, gorm.ErrDuplicatedKey) {
-		return entities.OutgoingHostAlreadyExists()
+		return domainErrors.AlreadyExists("there is already an outgoing host for this protocol and value")
 	}
 
 	return err
