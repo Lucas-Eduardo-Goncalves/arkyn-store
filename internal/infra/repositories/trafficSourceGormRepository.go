@@ -8,6 +8,7 @@ import (
 	domainErrors "github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/errors"
 	domainRepositories "github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/repositories"
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/infra/database/models"
+	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/infra/database/scopes"
 	"gorm.io/gorm"
 )
 
@@ -26,7 +27,7 @@ func (r *TrafficSourceGormRepository) FindAll(ctx context.Context, tenantId stri
 
 	err := r.db.
 		WithContext(ctx).
-		Scopes(byTenant(tenantId)).
+		Scopes(scopes.ByTenant(tenantId)).
 		Order("created_at DESC").
 		Find(&trafficSourceModels).Error
 
@@ -48,7 +49,7 @@ func (r *TrafficSourceGormRepository) FindById(ctx context.Context, tenantId str
 
 	err := r.db.
 		WithContext(ctx).
-		Scopes(byTenant(tenantId)).
+		Scopes(scopes.ByTenant(tenantId)).
 		Where("id = ?", trafficSourceId).
 		First(&trafficSourceModel).Error
 
@@ -68,7 +69,7 @@ func (r *TrafficSourceGormRepository) FindByDomain(ctx context.Context, tenantId
 
 	err := r.db.
 		WithContext(ctx).
-		Scopes(byTenant(tenantId)).
+		Scopes(scopes.ByTenant(tenantId)).
 		Where("traffic_domain = ?", trafficSourceDomain).
 		First(&trafficSourceModel).Error
 
@@ -101,7 +102,7 @@ func (r *TrafficSourceGormRepository) Update(ctx context.Context, trafficSource 
 	result := r.db.
 		WithContext(ctx).
 		Model(&models.TrafficSourceModel{}).
-		Scopes(byTenant(trafficSourceModel.TenantId)).
+		Scopes(scopes.ByTenant(trafficSourceModel.TenantId)).
 		Where("id = ?", trafficSourceModel.ID).
 		Select("*").
 		Updates(trafficSourceModel)
@@ -124,7 +125,7 @@ func (r *TrafficSourceGormRepository) Update(ctx context.Context, trafficSource 
 func (r *TrafficSourceGormRepository) Delete(ctx context.Context, trafficSource *entities.TrafficSource) error {
 	result := r.db.
 		WithContext(ctx).
-		Scopes(byTenant(trafficSource.TenantId)).
+		Scopes(scopes.ByTenant(trafficSource.TenantId)).
 		Where("id = ?", trafficSource.ID).
 		Delete(&models.TrafficSourceModel{})
 

@@ -14,21 +14,11 @@ type OutgoingHostModel struct {
 	TrafficSourceId string                         `gorm:"not null;uniqueIndex:idx_outgoing_hosts_traffic_source_protocol_value,priority:1"`
 	TenantId        string                         `gorm:"not null"`
 	CreatedAt       time.Time                      `gorm:"not null;autoCreateTime:false"`
+	OutgoingPaths   []OutgoingPathModel            `gorm:"foreignKey:OutgoingHostId;constraint:OnDelete:CASCADE"`
 }
 
 func (OutgoingHostModel) TableName() string {
 	return "outgoing_hosts"
-}
-
-func OutgoingHostFromEntity(outgoingHost *entities.OutgoingHost) *OutgoingHostModel {
-	return &OutgoingHostModel{
-		ID:              outgoingHost.ID,
-		Protocol:        outgoingHost.Protocol,
-		Value:           outgoingHost.Value,
-		TrafficSourceId: outgoingHost.TrafficSourceId,
-		TenantId:        outgoingHost.TenantId,
-		CreatedAt:       outgoingHost.CreatedAt,
-	}
 }
 
 func (m *OutgoingHostModel) ToEntity() *entities.OutgoingHost {
@@ -40,5 +30,15 @@ func (m *OutgoingHostModel) ToEntity() *entities.OutgoingHost {
 		TenantId:        m.TenantId,
 		CreatedAt:       m.CreatedAt,
 	})
+}
 
+func OutgoingHostFromEntity(outgoingHost *entities.OutgoingHost) *OutgoingHostModel {
+	return &OutgoingHostModel{
+		ID:              outgoingHost.ID,
+		Protocol:        outgoingHost.Protocol,
+		Value:           outgoingHost.Value,
+		TrafficSourceId: outgoingHost.TrafficSourceId,
+		TenantId:        outgoingHost.TenantId,
+		CreatedAt:       outgoingHost.CreatedAt,
+	}
 }

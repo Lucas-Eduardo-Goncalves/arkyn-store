@@ -58,12 +58,14 @@ func newTestAPI(t *testing.T) *testAPI {
 	trafficSourceRepository := repositories.NewTrafficSourceGormRepository(db)
 	webhookRepository := repositories.NewWebhookGormRepository(db)
 	outgoingHostRepository := repositories.NewOutgoingHostGormRepository(db)
+	outgoingPathRepository := repositories.NewOutgoingPathGormRepository(db)
 	authGateway := &gateways.MockAuthGateway{}
 
 	mux := http.NewServeMux()
 	routes.RegisterTrafficSourceRoutes(mux, trafficSourceRepository, authGateway)
 	routes.RegisterWebhookRoutes(mux, trafficSourceRepository, webhookRepository, authGateway)
 	routes.RegisterOutgoingHostRoutes(mux, trafficSourceRepository, outgoingHostRepository, authGateway)
+	routes.RegisterOutgoingPathRoutes(mux, outgoingHostRepository, outgoingPathRepository, authGateway)
 
 	return &testAPI{t: t, mux: mux}
 }
@@ -189,6 +191,15 @@ func (api *testAPI) createOutgoingHost(token string, trafficSourceId string, val
 	return response.object(api.t)["id"].(string)
 }
 
+func (api *testAPI) createOutgoingPath(token string, outgoingHostId string, value string) string {
+	api.t.Helper()
+
+	response := api.do(http.MethodPost, "/outgoing-hosts/"+outgoingHostId+"/outgoing-paths", token, `{"value":"`+value+`"}`)
+	response.expectStatus(api.t, http.StatusCreated)
+
+	return response.object(api.t)["id"].(string)
+}
+
 func (api *testAPI) createWebhook(token string, trafficSourceId string, level string, webhookType string) string {
 	api.t.Helper()
 
@@ -197,4 +208,31 @@ func (api *testAPI) createWebhook(token string, trafficSourceId string, level st
 	response.expectStatus(api.t, http.StatusCreated)
 
 	return response.object(api.t)["id"].(string)
+}
+
+type canceledRequest struct {
+	name   string
+	method string
+	path   string
+	body   string
+}
+
+// expectCanceled sends each request with an already canceled context,
+// simulating a client that gave up. The context must travel controller ->
+// use case -> repository -> GORM, so the operation is aborted with 499. If any
+// layer dropped the context, the operation would go through instead: callers
+// then check that nothing changed in the database.
+func (api *testAPI) expectCanceled(t *testing.T, requests []canceledRequest) {
+	t.Helper()
+
+	canceled, cancel := context.WithCancel(t.Context())
+	cancel()
+
+	for _, request := range requests {
+		t.Run(request.name, func(t *testing.T) {
+			api.doWithContext(canceled, request.method, request.path, joao, request.body).
+				expectStatus(t, 499).
+				expectMessage(t, "client closed request")
+		})
+	}
 }

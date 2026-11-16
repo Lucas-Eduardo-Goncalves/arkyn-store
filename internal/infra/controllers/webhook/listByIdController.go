@@ -1,24 +1,19 @@
 package webhookControllers
 
 import (
-	"context"
 	"net/http"
 
-	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/entities"
+	webhookUseCases "github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/app/useCases/webhook"
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/infra/adapters"
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/infra/presenters"
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/main/middlewares"
 )
 
-type listByIdUseCase interface {
-	Handle(ctx context.Context, tenantId string, webhookId string) (*entities.Webhook, error)
-}
-
 type ListByIdController struct {
-	listByIdUseCase listByIdUseCase
+	listByIdUseCase *webhookUseCases.ListByIdUseCase
 }
 
-func NewListByIdController(listByIdUseCase listByIdUseCase) *ListByIdController {
+func NewListByIdController(listByIdUseCase *webhookUseCases.ListByIdUseCase) *ListByIdController {
 	return &ListByIdController{listByIdUseCase: listByIdUseCase}
 }
 

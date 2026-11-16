@@ -1,28 +1,22 @@
 package webhookControllers
 
 import (
-	"context"
 	"encoding/json"
 	"net/http"
 
 	webhookUseCases "github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/app/useCases/webhook"
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/constants"
-	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/entities"
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/infra/adapters"
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/infra/presenters"
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/main/middlewares"
 	"github.com/go-playground/validator/v10"
 )
 
-type createUseCase interface {
-	Handle(ctx context.Context, input *webhookUseCases.CreateInput) (*entities.Webhook, error)
-}
-
 type CreateController struct {
-	createUseCase createUseCase
+	createUseCase *webhookUseCases.CreateUseCase
 }
 
-func NewCreateController(createUseCase createUseCase) *CreateController {
+func NewCreateController(createUseCase *webhookUseCases.CreateUseCase) *CreateController {
 	return &CreateController{createUseCase: createUseCase}
 }
 
@@ -33,14 +27,14 @@ type createRequest struct {
 }
 
 func (c *CreateController) Handle(w http.ResponseWriter, r *http.Request) error {
-	var request createRequest
-
 	trafficSourceId := r.PathValue("trafficSourceId")
 	tenantId, ok := middlewares.GetTenantId(r)
 
 	if !ok {
 		return adapters.NewUnauthorized("invalid tenant id")
 	}
+
+	var request createRequest
 
 	decoder := json.NewDecoder(r.Body)
 	decoder.DisallowUnknownFields()

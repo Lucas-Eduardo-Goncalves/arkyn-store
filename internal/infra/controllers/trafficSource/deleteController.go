@@ -1,22 +1,18 @@
 package trafficSourceControllers
 
 import (
-	"context"
 	"net/http"
 
+	trafficSourceUseCases "github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/app/useCases/trafficSource"
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/infra/adapters"
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/main/middlewares"
 )
 
-type deleteUseCase interface {
-	Handle(ctx context.Context, tenantId string, trafficSourceId string) error
-}
-
 type DeleteController struct {
-	deleteUseCase deleteUseCase
+	deleteUseCase *trafficSourceUseCases.DeleteUseCase
 }
 
-func NewDeleteController(deleteUseCase deleteUseCase) *DeleteController {
+func NewDeleteController(deleteUseCase *trafficSourceUseCases.DeleteUseCase) *DeleteController {
 	return &DeleteController{deleteUseCase: deleteUseCase}
 }
 

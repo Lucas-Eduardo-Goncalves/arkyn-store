@@ -12,6 +12,7 @@ func Migrate(db *gorm.DB) error {
 		&models.TrafficSourceModel{},
 		&models.WebhookModel{},
 		&models.OutgoingHostModel{},
+		&models.OutgoingPathModel{},
 	)
 
 	if err != nil {

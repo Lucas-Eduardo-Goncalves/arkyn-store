@@ -163,3 +163,23 @@ func TestWebhookAPI_UnsupportedMethod(t *testing.T) {
 
 	api.do(http.MethodPost, "/webhooks/wh-1", joao, `{}`).expectStatus(t, http.StatusMethodNotAllowed)
 }
+
+func TestWebhookAPI_CanceledRequestChangesNothing(t *testing.T) {
+	api := newTestAPI(t)
+	trafficSourceId := api.createTrafficSource(joao, "A", "a.com")
+	webhookId := api.createWebhook(joao, trafficSourceId, "INFO", "EMAIL")
+
+	api.expectCanceled(t, []canceledRequest{
+		{"create", http.MethodPost, "/traffic-sources/" + trafficSourceId + "/webhooks", `{"level":"FATAL","type":"SMS","value":"+5511999999999"}`},
+		{"update", http.MethodPut, "/webhooks/" + webhookId, `{"value":"https://changed.example"}`},
+		{"delete", http.MethodDelete, "/webhooks/" + webhookId, ""},
+		{"list", http.MethodGet, "/traffic-sources/" + trafficSourceId + "/webhooks", ""},
+		{"get", http.MethodGet, "/webhooks/" + webhookId, ""},
+	})
+
+	webhooks := api.do(http.MethodGet, "/traffic-sources/"+trafficSourceId+"/webhooks", joao, "").expectStatus(t, http.StatusOK).list(t)
+
+	if len(webhooks) != 1 || webhooks[0]["value"] != "https://example.com/hook" {
+		t.Errorf("webhooks changed by canceled requests: %v", webhooks)
+	}
+}

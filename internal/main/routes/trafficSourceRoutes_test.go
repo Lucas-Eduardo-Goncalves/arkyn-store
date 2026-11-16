@@ -24,6 +24,10 @@ func TestAPI_EveryRouteRequiresAuthentication(t *testing.T) {
 		{http.MethodPost, "/traffic-sources/ts-1/outgoing-hosts"},
 		{http.MethodGet, "/outgoing-hosts/oh-1"},
 		{http.MethodDelete, "/outgoing-hosts/oh-1"},
+		{http.MethodGet, "/outgoing-hosts/oh-1/outgoing-paths"},
+		{http.MethodPost, "/outgoing-hosts/oh-1/outgoing-paths"},
+		{http.MethodGet, "/outgoing-paths/op-1"},
+		{http.MethodDelete, "/outgoing-paths/op-1"},
 	}
 
 	tokens := map[string]string{
@@ -175,4 +179,23 @@ func TestTrafficSourceAPI_Delete(t *testing.T) {
 
 	api.do(http.MethodGet, "/traffic-sources/"+id, joao, "").expectStatus(t, http.StatusNotFound)
 	api.do(http.MethodDelete, "/traffic-sources/"+id, joao, "").expectStatus(t, http.StatusNotFound)
+}
+
+func TestTrafficSourceAPI_CanceledRequestChangesNothing(t *testing.T) {
+	api := newTestAPI(t)
+	trafficSourceId := api.createTrafficSource(joao, "A", "a.com")
+
+	api.expectCanceled(t, []canceledRequest{
+		{"create", http.MethodPost, "/traffic-sources", `{"name":"B","trafficDomain":"b.com"}`},
+		{"update", http.MethodPut, "/traffic-sources/" + trafficSourceId, `{"name":"Changed"}`},
+		{"delete", http.MethodDelete, "/traffic-sources/" + trafficSourceId, ""},
+		{"list", http.MethodGet, "/traffic-sources", ""},
+		{"get", http.MethodGet, "/traffic-sources/" + trafficSourceId, ""},
+	})
+
+	trafficSources := api.do(http.MethodGet, "/traffic-sources", joao, "").expectStatus(t, http.StatusOK).list(t)
+
+	if len(trafficSources) != 1 || trafficSources[0]["name"] != "A" {
+		t.Errorf("traffic sources changed by canceled requests: %v", trafficSources)
+	}
 }

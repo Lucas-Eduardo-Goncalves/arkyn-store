@@ -1,6 +1,7 @@
 package repositories_test
 
 import (
+	"context"
 	"errors"
 	"path/filepath"
 	"testing"
@@ -97,6 +98,24 @@ func mustCreateOutgoingHost(t *testing.T, db *gorm.DB, outgoingHost *entities.Ou
 	}
 }
 
+func newOutgoingPath(id string, tenantId string, outgoingHostId string, value string, createdAt time.Time) *entities.OutgoingPath {
+	return &entities.OutgoingPath{
+		ID:             id,
+		Value:          value,
+		OutgoingHostId: outgoingHostId,
+		TenantId:       tenantId,
+		CreatedAt:      createdAt,
+	}
+}
+
+func mustCreateOutgoingPath(t *testing.T, db *gorm.DB, outgoingPath *entities.OutgoingPath) {
+	t.Helper()
+
+	if err := repositories.NewOutgoingPathGormRepository(db).Create(t.Context(), outgoingPath); err != nil {
+		t.Fatalf("failed to create outgoing path %q: %v", outgoingPath.ID, err)
+	}
+}
+
 func mustCreateTrafficSource(t *testing.T, db *gorm.DB, trafficSource *entities.TrafficSource) {
 	t.Helper()
 
@@ -124,5 +143,22 @@ func assertDomainErrorKind(t *testing.T, err error, expected domainErrors.Kind) 
 
 	if domainErr.Kind != expected {
 		t.Errorf("Kind = %v, expected %v", domainErr.Kind, expected)
+	}
+}
+
+func canceledContext(t *testing.T) context.Context {
+	t.Helper()
+
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+
+	return ctx
+}
+
+func assertCanceled(t *testing.T, err error) {
+	t.Helper()
+
+	if !errors.Is(err, context.Canceled) {
+		t.Errorf("err = %v, expected context.Canceled", err)
 	}
 }

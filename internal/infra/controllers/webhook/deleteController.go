@@ -1,22 +1,18 @@
 package webhookControllers
 
 import (
-	"context"
 	"net/http"
 
+	webhookUseCases "github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/app/useCases/webhook"
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/infra/adapters"
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/main/middlewares"
 )
 
-type deleteUseCase interface {
-	Handle(ctx context.Context, tenantId string, webhookId string) error
-}
-
 type DeleteController struct {
-	deleteUseCase deleteUseCase
+	deleteUseCase *webhookUseCases.DeleteUseCase
 }
 
-func NewDeleteController(deleteUseCase deleteUseCase) *DeleteController {
+func NewDeleteController(deleteUseCase *webhookUseCases.DeleteUseCase) *DeleteController {
 	return &DeleteController{deleteUseCase: deleteUseCase}
 }
 

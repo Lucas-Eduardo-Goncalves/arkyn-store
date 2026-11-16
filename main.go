@@ -31,6 +31,7 @@ func main() {
 	trafficSourceRepository := repositories.NewTrafficSourceGormRepository(db)
 	webhookRepository := repositories.NewWebhookGormRepository(db)
 	outgoingHostRepository := repositories.NewOutgoingHostGormRepository(db)
+	outgoingPathRepository := repositories.NewOutgoingPathGormRepository(db)
 	authGateway := &gateways.MockAuthGateway{}
 
 	routes.RegisterTrafficSourceRoutes(
@@ -50,6 +51,13 @@ func main() {
 		mux,
 		trafficSourceRepository,
 		outgoingHostRepository,
+		authGateway,
+	)
+
+	routes.RegisterOutgoingPathRoutes(
+		mux,
+		outgoingHostRepository,
+		outgoingPathRepository,
 		authGateway,
 	)
 

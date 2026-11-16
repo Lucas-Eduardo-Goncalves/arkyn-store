@@ -9,6 +9,7 @@ import (
 	domainErrors "github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/errors"
 	domainRepositories "github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/repositories"
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/infra/database/models"
+	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/infra/database/scopes"
 	"gorm.io/gorm"
 )
 
@@ -27,7 +28,7 @@ func (r *WebhookGormRepository) FindAll(ctx context.Context, tenantId string, tr
 
 	err := r.db.
 		WithContext(ctx).
-		Scopes(byTenant(tenantId)).
+		Scopes(scopes.ByTenant(tenantId)).
 		Where("traffic_source_id = ?", trafficSourceId).
 		Order("created_at DESC").
 		Find(&webhookModels).Error
@@ -50,7 +51,7 @@ func (r *WebhookGormRepository) FindById(ctx context.Context, tenantId string, w
 
 	err := r.db.
 		WithContext(ctx).
-		Scopes(byTenant(tenantId)).
+		Scopes(scopes.ByTenant(tenantId)).
 		Where("id = ?", webhookId).
 		First(&webhookModel).Error
 
@@ -70,7 +71,7 @@ func (r *WebhookGormRepository) FindByLevel(ctx context.Context, tenantId string
 
 	err := r.db.
 		WithContext(ctx).
-		Scopes(byTenant(tenantId)).
+		Scopes(scopes.ByTenant(tenantId)).
 		Where("traffic_source_id = ? AND level = ?", trafficSourceId, level).
 		Order("created_at DESC").
 		Find(&webhookModels).Error
@@ -106,7 +107,7 @@ func (r *WebhookGormRepository) Update(ctx context.Context, webhook *entities.We
 	result := r.db.
 		WithContext(ctx).
 		Model(&models.WebhookModel{}).
-		Scopes(byTenant(webhook.TenantId)).
+		Scopes(scopes.ByTenant(webhook.TenantId)).
 		Where("id = ?", webhook.ID).
 		Select("*").
 		Updates(webhookModel)
@@ -131,7 +132,7 @@ func (r *WebhookGormRepository) Delete(ctx context.Context, webhook *entities.We
 
 	result := r.db.
 		WithContext(ctx).
-		Scopes(byTenant(webhookModel.TenantId)).
+		Scopes(scopes.ByTenant(webhookModel.TenantId)).
 		Where("id = ?", webhookModel.ID).
 		Delete(&models.WebhookModel{})
 

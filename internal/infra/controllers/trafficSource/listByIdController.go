@@ -1,24 +1,19 @@
 package trafficSourceControllers
 
 import (
-	"context"
 	"net/http"
 
-	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/entities"
+	trafficSourceUseCases "github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/app/useCases/trafficSource"
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/infra/adapters"
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/infra/presenters"
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/main/middlewares"
 )
 
-type listByIdUseCase interface {
-	Handle(ctx context.Context, tenantId string, trafficSourceId string) (*entities.TrafficSource, error)
-}
-
 type ListByIdController struct {
-	listByIdUseCase listByIdUseCase
+	listByIdUseCase *trafficSourceUseCases.ListByIdUseCase
 }
 
-func NewListByIdController(listByIdUseCase listByIdUseCase) *ListByIdController {
+func NewListByIdController(listByIdUseCase *trafficSourceUseCases.ListByIdUseCase) *ListByIdController {
 	return &ListByIdController{listByIdUseCase: listByIdUseCase}
 }
 

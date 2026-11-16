@@ -1,27 +1,21 @@
 package trafficSourceControllers
 
 import (
-	"context"
 	"encoding/json"
 	"net/http"
 
 	trafficSourceUseCases "github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/app/useCases/trafficSource"
-	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/entities"
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/infra/adapters"
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/infra/presenters"
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/main/middlewares"
 	"github.com/go-playground/validator/v10"
 )
 
-type createUseCase interface {
-	Handle(ctx context.Context, input *trafficSourceUseCases.CreateInput) (*entities.TrafficSource, error)
-}
-
 type CreateController struct {
-	createUseCase createUseCase
+	createUseCase *trafficSourceUseCases.CreateUseCase
 }
 
-func NewCreateController(createUseCase createUseCase) *CreateController {
+func NewCreateController(createUseCase *trafficSourceUseCases.CreateUseCase) *CreateController {
 	return &CreateController{createUseCase: createUseCase}
 }
 
@@ -31,12 +25,13 @@ type createRequest struct {
 }
 
 func (c *CreateController) Handle(w http.ResponseWriter, r *http.Request) error {
-	var request createRequest
 	tenantId, ok := middlewares.GetTenantId(r)
 
 	if !ok {
 		return adapters.NewUnauthorized("invalid tenant id")
 	}
+
+	var request createRequest
 
 	decoder := json.NewDecoder(r.Body)
 	decoder.DisallowUnknownFields()

@@ -1,24 +1,19 @@
 package outgoingHostControllers
 
 import (
-	"context"
 	"net/http"
 
-	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/entities"
+	outgoingHostUseCases "github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/app/useCases/outgoingHost"
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/infra/adapters"
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/infra/presenters"
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/main/middlewares"
 )
 
-type listByIdUseCase interface {
-	Handle(ctx context.Context, tenantId string, outgoingHostId string) (*entities.OutgoingHost, error)
-}
-
 type ListByIdController struct {
-	listByIdUseCase listByIdUseCase
+	listByIdUseCase *outgoingHostUseCases.ListByIdUseCase
 }
 
-func NewListByIdController(listByIdUseCase listByIdUseCase) *ListByIdController {
+func NewListByIdController(listByIdUseCase *outgoingHostUseCases.ListByIdUseCase) *ListByIdController {
 	return &ListByIdController{listByIdUseCase: listByIdUseCase}
 }
 

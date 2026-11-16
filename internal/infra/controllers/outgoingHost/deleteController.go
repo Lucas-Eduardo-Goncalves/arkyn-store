@@ -1,22 +1,18 @@
 package outgoingHostControllers
 
 import (
-	"context"
 	"net/http"
 
+	outgoingHostUseCases "github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/app/useCases/outgoingHost"
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/infra/adapters"
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/main/middlewares"
 )
 
-type deleteUseCase interface {
-	Handle(ctx context.Context, tenantId string, outgoingHostId string) error
-}
-
 type DeleteController struct {
-	deleteUseCase deleteUseCase
+	deleteUseCase *outgoingHostUseCases.DeleteUseCase
 }
 
-func NewDeleteController(deleteUseCase deleteUseCase) *DeleteController {
+func NewDeleteController(deleteUseCase *outgoingHostUseCases.DeleteUseCase) *DeleteController {
 	return &DeleteController{deleteUseCase: deleteUseCase}
 }
 

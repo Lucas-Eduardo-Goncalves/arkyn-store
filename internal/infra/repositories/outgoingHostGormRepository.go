@@ -9,6 +9,7 @@ import (
 	domainErrors "github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/errors"
 	domainRepositories "github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/repositories"
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/infra/database/models"
+	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/infra/database/scopes"
 	"gorm.io/gorm"
 )
 
@@ -27,7 +28,7 @@ func (r *OutgoingHostGormRepository) FindAll(ctx context.Context, tenantId strin
 
 	err := r.db.
 		WithContext(ctx).
-		Scopes(byTenant(tenantId)).
+		Scopes(scopes.ByTenant(tenantId)).
 		Order("created_at DESC").
 		Where("traffic_source_id = ?", trafficSourceId).
 		Find(&outgoingHostModels).Error
@@ -50,7 +51,7 @@ func (r *OutgoingHostGormRepository) FindById(ctx context.Context, tenantId stri
 
 	err := r.db.
 		WithContext(ctx).
-		Scopes(byTenant(tenantId)).
+		Scopes(scopes.ByTenant(tenantId)).
 		Where("id = ?", outgoingHostId).
 		First(&outgoingHostModel).Error
 
@@ -70,7 +71,7 @@ func (r *OutgoingHostGormRepository) FindByProtocolAndValue(ctx context.Context,
 
 	err := r.db.
 		WithContext(ctx).
-		Scopes(byTenant(tenantId)).
+		Scopes(scopes.ByTenant(tenantId)).
 		Where("traffic_source_id = ? AND protocol = ? AND value = ?", trafficSourceId, protocol, value).
 		First(&outgoingHostModel).Error
 
@@ -100,7 +101,7 @@ func (r *OutgoingHostGormRepository) Create(ctx context.Context, outgoingHost *e
 func (r *OutgoingHostGormRepository) Delete(ctx context.Context, outgoingHost *entities.OutgoingHost) error {
 	result := r.db.
 		WithContext(ctx).
-		Scopes(byTenant(outgoingHost.TenantId)).
+		Scopes(scopes.ByTenant(outgoingHost.TenantId)).
 		Where("id = ?", outgoingHost.ID).
 		Delete(&models.OutgoingHostModel{})
 

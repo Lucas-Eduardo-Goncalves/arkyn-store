@@ -173,3 +173,22 @@ func TestOutgoingHostAPI_DeletingTrafficSourceDeletesItsHosts(t *testing.T) {
 	api.do(http.MethodDelete, "/traffic-sources/"+trafficSourceId, joao, "").expectStatus(t, http.StatusNoContent)
 	api.do(http.MethodGet, "/outgoing-hosts/"+outgoingHostId, joao, "").expectStatus(t, http.StatusNotFound)
 }
+
+func TestOutgoingHostAPI_CanceledRequestChangesNothing(t *testing.T) {
+	api := newTestAPI(t)
+	trafficSourceId := api.createTrafficSource(joao, "A", "a.com")
+	outgoingHostId := api.createOutgoingHost(joao, trafficSourceId, "api.stripe.com")
+
+	api.expectCanceled(t, []canceledRequest{
+		{"create", http.MethodPost, "/traffic-sources/" + trafficSourceId + "/outgoing-hosts", `{"value":"api.github.com","protocol":"HTTPS"}`},
+		{"list", http.MethodGet, "/traffic-sources/" + trafficSourceId + "/outgoing-hosts", ""},
+		{"get", http.MethodGet, "/outgoing-hosts/" + outgoingHostId, ""},
+		{"delete", http.MethodDelete, "/outgoing-hosts/" + outgoingHostId, ""},
+	})
+
+	outgoingHosts := api.do(http.MethodGet, "/traffic-sources/"+trafficSourceId+"/outgoing-hosts", joao, "").expectStatus(t, http.StatusOK).list(t)
+
+	if len(outgoingHosts) != 1 || outgoingHosts[0]["value"] != "api.stripe.com" {
+		t.Errorf("outgoing hosts changed by canceled requests: %v", outgoingHosts)
+	}
+}

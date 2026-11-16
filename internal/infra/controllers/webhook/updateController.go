@@ -1,28 +1,22 @@
 package webhookControllers
 
 import (
-	"context"
 	"encoding/json"
 	"net/http"
 
 	webhookUseCases "github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/app/useCases/webhook"
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/constants"
-	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/domain/entities"
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/infra/adapters"
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/infra/presenters"
 	"github.com/Lucas-Eduardo-Goncalves/arkyn-store/internal/main/middlewares"
 	"github.com/go-playground/validator/v10"
 )
 
-type updateUseCase interface {
-	Handle(ctx context.Context, input *webhookUseCases.UpdateInput) (*entities.Webhook, error)
-}
-
 type UpdateController struct {
-	updateUseCase updateUseCase
+	updateUseCase *webhookUseCases.UpdateUseCase
 }
 
-func NewUpdateController(updateUseCase updateUseCase) *UpdateController {
+func NewUpdateController(updateUseCase *webhookUseCases.UpdateUseCase) *UpdateController {
 	return &UpdateController{updateUseCase: updateUseCase}
 }
 
@@ -33,14 +27,14 @@ type updateRequest struct {
 }
 
 func (c *UpdateController) Handle(w http.ResponseWriter, r *http.Request) error {
-	var request updateRequest
-
 	webhookId := r.PathValue("webhookId")
 	tenantId, ok := middlewares.GetTenantId(r)
 
 	if !ok {
 		return adapters.NewUnauthorized("invalid tenant id")
 	}
+
+	var request updateRequest
 
 	decoder := json.NewDecoder(r.Body)
 	decoder.DisallowUnknownFields()

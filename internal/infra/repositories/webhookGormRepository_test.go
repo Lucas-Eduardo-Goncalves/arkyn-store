@@ -391,3 +391,57 @@ func TestWebhookGormRepository_Delete_NonExistent(t *testing.T) {
 
 	assertDomainErrorKind(t, err, domainErrors.KindNotFound)
 }
+
+func TestWebhookGormRepository_CanceledContext(t *testing.T) {
+	db := newTestDatabase(t)
+	seedTwoTenants(t, db)
+	repository := repositories.NewWebhookGormRepository(db)
+
+	existing := newWebhook("wh-1", "tenant-1", "ts-1", constants.WebhookLevelInfo, constants.WebhookTypeEmail, baseTime)
+	mustCreateWebhook(t, db, existing)
+
+	ctx := canceledContext(t)
+
+	t.Run("FindAll", func(t *testing.T) {
+		_, err := repository.FindAll(ctx, "tenant-1", "ts-1")
+		assertCanceled(t, err)
+	})
+
+	t.Run("FindById", func(t *testing.T) {
+		_, err := repository.FindById(ctx, "tenant-1", "wh-1")
+		assertCanceled(t, err)
+	})
+
+	t.Run("FindByLevel", func(t *testing.T) {
+		_, err := repository.FindByLevel(ctx, "tenant-1", "ts-1", constants.WebhookLevelInfo)
+		assertCanceled(t, err)
+	})
+
+	t.Run("Create", func(t *testing.T) {
+		err := repository.Create(ctx, newWebhook("wh-2", "tenant-1", "ts-1", constants.WebhookLevelFatal, constants.WebhookTypeSms, baseTime))
+		assertCanceled(t, err)
+
+		if notCreated, _ := repository.FindById(t.Context(), "tenant-1", "wh-2"); notCreated != nil {
+			t.Errorf("expected nothing to be inserted, got %+v", notCreated)
+		}
+	})
+
+	t.Run("Update", func(t *testing.T) {
+		changed := newWebhook("wh-1", "tenant-1", "ts-1", constants.WebhookLevelFatal, constants.WebhookTypeSms, baseTime)
+		err := repository.Update(ctx, changed)
+		assertCanceled(t, err)
+
+		if current, _ := repository.FindById(t.Context(), "tenant-1", "wh-1"); current.Level != constants.WebhookLevelInfo {
+			t.Errorf("expected the row to stay unchanged, got %+v", current)
+		}
+	})
+
+	t.Run("Delete", func(t *testing.T) {
+		err := repository.Delete(ctx, existing)
+		assertCanceled(t, err)
+
+		if current, _ := repository.FindById(t.Context(), "tenant-1", "wh-1"); current == nil {
+			t.Error("expected the row to survive a canceled delete")
+		}
+	})
+}
