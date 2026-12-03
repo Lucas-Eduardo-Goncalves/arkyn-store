@@ -3,7 +3,10 @@ import { SearchResult } from "../../app/shared/searchResult";
 import { Domain } from "../../domain/entities/domain";
 import { DomainRepository } from "../../domain/repositories/domain";
 
+import { Prisma } from "@prisma/client";
+
 import { databaseConnection } from "../adapters/dbAdapter";
+import { subtractHttpTrafficStatements } from "../dal/logStatsSql";
 import { DomainMapper } from "../mappers/domain";
 import { CacheService } from "../service/cache";
 
@@ -57,9 +60,14 @@ class PrismaDomainRepository implements DomainRepository {
   }
 
   async deleteDomain(domainId: string): Promise<void> {
-    await databaseConnection.domain.delete({
-      where: { id: domainId },
-    });
+    // The delete cascades to the domain's HttpTraffic: take them out of the
+    // counters in the same transaction.
+    await databaseConnection.$transaction([
+      ...subtractHttpTrafficStatements(
+        Prisma.sql`h."domainId" = ${domainId}`,
+      ).map((statement) => databaseConnection.$executeRaw(statement)),
+      databaseConnection.domain.delete({ where: { id: domainId } }),
+    ]);
   }
 }
 

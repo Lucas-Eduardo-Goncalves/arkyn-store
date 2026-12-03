@@ -11,6 +11,7 @@
     "db:generate": "bunx prisma generate --config ./prisma.config.ts",
     "db:push": "bunx prisma db push --config ./prisma.config.ts",
     "start": "bun run src/index.ts",
+    "stats:rebuild": "bun run src/main/jobs/rebuildLogStats.ts",
     "typecheck": "tsc"
   },
   "dependencies": {

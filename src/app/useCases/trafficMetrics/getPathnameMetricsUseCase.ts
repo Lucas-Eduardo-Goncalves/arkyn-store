@@ -1,15 +1,21 @@
 import { PathnameMetricsOrder } from "../../../domain/dal/trafficMetrics";
 import { percentage, round } from "../../services/metricsPeriod";
-import { TrafficMetricsInput, TrafficMetricsUseCase } from "./trafficMetricsUseCase";
+import {
+  TrafficMetricsContext,
+  TrafficMetricsInput,
+  TrafficMetricsUseCase,
+} from "./trafficMetricsUseCase";
 
 type InputProps = TrafficMetricsInput & {
   orderBy: PathnameMetricsOrder;
   limit: number;
 };
 
-class GetPathnameMetricsUseCase extends TrafficMetricsUseCase {
-  async execute(input: InputProps, token: string) {
-    const { period, range } = await this.resolveContext(input, token);
+class GetPathnameMetricsUseCase extends TrafficMetricsUseCase<InputProps> {
+  protected async compute(
+    input: InputProps,
+    { period, range }: TrafficMetricsContext,
+  ) {
 
     const rows = await this.trafficMetricsDAL.getPathnames(
       range,

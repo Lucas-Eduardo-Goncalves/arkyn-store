@@ -3,6 +3,7 @@ import { SearchResult } from "../../app/shared/searchResult";
 import { HttpTrafficRecordDAL } from "../../domain/dal/httpTrafficRecord";
 import { HttpTrafficRecord } from "../../domain/views/httpTrafficRecord";
 import { databaseConnection } from "../adapters/dbAdapter";
+import { countHttpTraffics } from "./logCounts";
 import { HttpTrafficRecordMapper } from "../mappers/httpTrafficRecord";
 
 class PrismaHttpTrafficRecordDAL implements HttpTrafficRecordDAL {
@@ -19,9 +20,7 @@ class PrismaHttpTrafficRecordDAL implements HttpTrafficRecordDAL {
           pathname: true,
         },
       }),
-      databaseConnection.httpTraffic.count({
-        ...searchParams.toPrismaCount(),
-      }),
+      countHttpTraffics(searchParams.toPrismaCount().where),
     ]);
 
     return new SearchResult<HttpTrafficRecord>({

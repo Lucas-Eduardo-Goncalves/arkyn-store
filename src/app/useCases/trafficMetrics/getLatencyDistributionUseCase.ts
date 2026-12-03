@@ -1,5 +1,9 @@
 import { percentage } from "../../services/metricsPeriod";
-import { TrafficMetricsInput, TrafficMetricsUseCase } from "./trafficMetricsUseCase";
+import {
+  TrafficMetricsContext,
+  TrafficMetricsInput,
+  TrafficMetricsUseCase,
+} from "./trafficMetricsUseCase";
 
 // Upper bounds (exclusive, in ms) of each latency bucket; the last bucket is open.
 const LATENCY_THRESHOLDS = [100, 300, 500, 1000, 3000];
@@ -18,8 +22,10 @@ function bucketLabel(index: number) {
 }
 
 class GetLatencyDistributionUseCase extends TrafficMetricsUseCase {
-  async execute(input: TrafficMetricsInput, token: string) {
-    const { period, range } = await this.resolveContext(input, token);
+  protected async compute(
+    input: TrafficMetricsInput,
+    { period, range }: TrafficMetricsContext,
+  ) {
 
     const rows = await this.trafficMetricsDAL.getLatencyHistogram(
       range,

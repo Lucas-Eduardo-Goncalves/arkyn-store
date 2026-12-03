@@ -21,6 +21,7 @@ import {
 import { databaseConnection } from "../adapters/dbAdapter";
 
 const APDEX_T = APDEX_THRESHOLD_MS;
+const HOUR_MS = 60 * 60 * 1000;
 
 // "createdAt" is a timestamp without time zone holding UTC values, so every
 // boundary is converted to a UTC wall-clock timestamp before comparing.
@@ -277,44 +278,70 @@ class PrismaTrafficMetricsDAL implements TrafficMetricsDAL {
     return row;
   }
 
+  // Reads the hourly aggregates for every full hour of the window and the
+  // raw table only for the partial hour at its start, so the listing costs
+  // a few rows per traffic source no matter how many logs exist.
   async getTrafficSourcesSummary(
     userId: string,
     startDate: Date,
     endDate: Date,
   ): Promise<TrafficSourceSummaryRow[]> {
+    const firstFullHour = new Date(
+      Math.ceil(startDate.getTime() / HOUR_MS) * HOUR_MS,
+    );
+
     return databaseConnection.$queryRaw<TrafficSourceSummaryRow[]>`
       SELECT
         ts."id" AS "trafficSourceId",
-        COALESCE(m."totalRequests", 0)::int AS "totalRequests",
-        COALESCE(m."clientErrors", 0)::int AS "clientErrors",
-        COALESCE(m."serverErrors", 0)::int AS "serverErrors",
-        COALESCE(m."fatalCount", 0)::int AS "fatalCount",
-        COALESCE(m."avgLatency", 0)::float8 AS "avgLatency",
-        (extract(epoch FROM l."lastTraffic") * 1000)::float8 AS "lastTrafficMs"
+        (COALESCE(r."total", 0) + COALESCE(x."total", 0))::int AS "totalRequests",
+        (COALESCE(r."client", 0) + COALESCE(x."client", 0))::int AS "clientErrors",
+        (COALESCE(r."server", 0) + COALESCE(x."server", 0))::int AS "serverErrors",
+        (COALESCE(r."fatal", 0) + COALESCE(x."fatal", 0))::int AS "fatalCount",
+        COALESCE(
+          (COALESCE(r."elapsed", 0) + COALESCE(x."elapsed", 0))::float8
+            / NULLIF(COALESCE(r."total", 0) + COALESCE(x."total", 0), 0),
+          0
+        )::float8 AS "avgLatency",
+        (extract(epoch FROM COALESCE(
+          s."lastHttpTrafficAt",
+          (SELECT max(h2."createdAt") FROM "HttpTraffic" h2 WHERE h2."trafficSourceId" = ts."id")
+        )) * 1000)::float8 AS "lastTrafficMs",
+        GREATEST(COALESCE(s."httpTrafficCount", 0), 0)::float8 AS "storedHttpTraffics",
+        GREATEST(COALESCE(s."httpTrafficWarning", 0), 0)::float8 AS "storedWarning",
+        GREATEST(COALESCE(s."httpTrafficFatal", 0), 0)::float8 AS "storedFatal",
+        GREATEST(COALESCE(s."coreLogCount", 0), 0)::float8 AS "storedCoreLogs"
       FROM "TrafficSource" ts
+      LEFT JOIN "TrafficSourceStats" s ON s."trafficSourceId" = ts."id"
       LEFT JOIN LATERAL (
         SELECT
-          count(*) AS "totalRequests",
-          count(*) FILTER (WHERE h."status" >= 400 AND h."status" < 500) AS "clientErrors",
-          count(*) FILTER (WHERE h."status" >= 500) AS "serverErrors",
-          count(*) FILTER (WHERE h."level" = 'fatal') AS "fatalCount",
-          avg(h."elapsedTime") AS "avgLatency"
+          sum(hs."totalRequests") AS "total",
+          sum(hs."clientErrors") AS "client",
+          sum(hs."serverErrors") AS "server",
+          sum(hs."fatalCount") AS "fatal",
+          sum(hs."elapsedTimeSum") AS "elapsed"
+        FROM "HttpTrafficHourlyStats" hs
+        WHERE hs."trafficSourceId" = ts."id"
+          AND hs."bucket" >= ${utcTimestamp(firstFullHour)}
+          AND hs."bucket" < ${utcTimestamp(endDate)}
+      ) r ON true
+      LEFT JOIN LATERAL (
+        SELECT
+          count(*) AS "total",
+          count(*) FILTER (WHERE h."status" >= 400 AND h."status" < 500) AS "client",
+          count(*) FILTER (WHERE h."status" >= 500) AS "server",
+          count(*) FILTER (WHERE h."level" = 'fatal') AS "fatal",
+          sum(h."elapsedTime") AS "elapsed"
         FROM "HttpTraffic" h
         WHERE h."trafficSourceId" = ts."id"
           AND h."createdAt" >= ${utcTimestamp(startDate)}
-          AND h."createdAt" < ${utcTimestamp(endDate)}
-      ) m ON true
-      LEFT JOIN LATERAL (
-        SELECT max(h2."createdAt") AS "lastTraffic"
-        FROM "HttpTraffic" h2
-        WHERE h2."trafficSourceId" = ts."id"
-      ) l ON true
+          AND h."createdAt" < ${utcTimestamp(firstFullHour)}
+      ) x ON true
       WHERE ts."userId" = ${userId}
         OR EXISTS (
-          SELECT 1 FROM "SharedTrafficSource" s
-          WHERE s."trafficSourceId" = ts."id"
-            AND s."sharedWithId" = ${userId}
-            AND s."status" = 'accepted'
+          SELECT 1 FROM "SharedTrafficSource" sh
+          WHERE sh."trafficSourceId" = ts."id"
+            AND sh."sharedWithId" = ${userId}
+            AND sh."status" = 'accepted'
         )
     `;
   }

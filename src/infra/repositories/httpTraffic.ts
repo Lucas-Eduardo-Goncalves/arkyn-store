@@ -3,7 +3,12 @@ import { SearchResult } from "../../app/shared/searchResult";
 import { HttpTraffic } from "../../domain/entities/httpTraffic";
 import { HttpTrafficRepository } from "../../domain/repositories/httpTraffic";
 
+import { Prisma } from "@prisma/client";
+
 import { databaseConnection } from "../adapters/dbAdapter";
+import { countHttpTraffics } from "../dal/logCounts";
+import { subtractHttpTrafficStatements } from "../dal/logStatsSql";
+import { logStatsBuffer } from "../service/logStatsBuffer";
 import { HttpTrafficMapper } from "../mappers/httpTraffic";
 import { CacheService } from "../service/cache";
 
@@ -13,9 +18,7 @@ class PrismaHttpTrafficRepository implements HttpTrafficRepository {
   ): Promise<SearchResult<HttpTraffic>> {
     const [httpTraffics, count] = await Promise.all([
       databaseConnection.httpTraffic.findMany(searchParams.toPrisma()),
-      databaseConnection.httpTraffic.count({
-        where: searchParams.toPrisma().where,
-      }),
+      countHttpTraffics(searchParams.toPrisma().where),
     ]);
 
     return new SearchResult({
@@ -44,13 +47,17 @@ class PrismaHttpTrafficRepository implements HttpTrafficRepository {
 
   async createHttpTraffic(httpTraffic: HttpTraffic): Promise<HttpTraffic> {
     await databaseConnection.httpTraffic.create({ data: httpTraffic });
+    logStatsBuffer.trackHttpTraffic(httpTraffic);
     return httpTraffic;
   }
 
   async deleteHttpTraffic(httpTrafficId: string): Promise<void> {
-    await databaseConnection.httpTraffic.delete({
-      where: { id: httpTrafficId },
-    });
+    await databaseConnection.$transaction([
+      ...subtractHttpTrafficStatements(
+        Prisma.sql`h."id" = ${httpTrafficId}`,
+      ).map((statement) => databaseConnection.$executeRaw(statement)),
+      databaseConnection.httpTraffic.delete({ where: { id: httpTrafficId } }),
+    ]);
   }
 }
 

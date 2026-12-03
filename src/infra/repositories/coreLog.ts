@@ -3,6 +3,8 @@ import { SearchResult } from "../../app/shared/searchResult";
 import { CoreLog } from "../../domain/entities/coreLog";
 import { CoreLogRepository } from "../../domain/repositories/coreLog";
 import { databaseConnection } from "../adapters/dbAdapter";
+import { countCoreLogs } from "../dal/logCounts";
+import { logStatsBuffer } from "../service/logStatsBuffer";
 import { CoreLogMapper } from "../mappers/coreLog";
 
 class PrismaCoreLogRepository implements CoreLogRepository {
@@ -11,9 +13,7 @@ class PrismaCoreLogRepository implements CoreLogRepository {
   ): Promise<SearchResult<CoreLog>> {
     const [coreLogs, count] = await Promise.all([
       databaseConnection.coreLog.findMany(searchParams.toPrisma()),
-      databaseConnection.coreLog.count({
-        where: searchParams.toPrisma().where,
-      }),
+      countCoreLogs(searchParams.toPrisma().where),
     ]);
 
     return new SearchResult({
@@ -37,6 +37,7 @@ class PrismaCoreLogRepository implements CoreLogRepository {
 
   async createCoreLog(coreLog: CoreLog): Promise<CoreLog> {
     await databaseConnection.coreLog.create({ data: coreLog });
+    logStatsBuffer.trackCoreLog(coreLog);
     return coreLog;
   }
 }

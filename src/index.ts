@@ -5,6 +5,7 @@ import { name, version } from "../package.json";
 import { handlersFactory } from "./app/handlers/handlersFactory";
 
 import { environmentVariables } from "./main/config/environmentVariables";
+import { startBackgroundJobs } from "./main/jobs/backgroundJobs";
 import { RouteLogMiddleware } from "./main/middlewares/routeLogMiddleware";
 
 import { DiscordAdapter } from "./infra/adapters/discordAdapter";
@@ -26,6 +27,7 @@ const app = new Hono();
 
 handlersFactory();
 DiscordAdapter.getInstance();
+startBackgroundJobs();
 
 app.use("*", (c, next) => RouteLogMiddleware.logRoute(c, next));
 

@@ -128,6 +128,11 @@ type TrafficSourceSummaryRow = {
   fatalCount: number;
   avgLatency: number;
   lastTrafficMs: number | null;
+  // Running counters of the logs currently stored (TrafficSourceStats).
+  storedHttpTraffics: number;
+  storedWarning: number;
+  storedFatal: number;
+  storedCoreLogs: number;
 };
 
 type TrafficMetricsDAL = {

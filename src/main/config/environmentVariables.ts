@@ -20,6 +20,9 @@ const environmentVariablesSchema = z.object({
   JWT_KEY: z.string().min(1),
   DISCORD_BOT_TOKEN: z.string().min(1),
   PORT: z.string().min(4).regex(/^\d+$/).transform(Number),
+
+  // Logs older than this many days are deleted automatically (0 = keep forever).
+  LOG_RETENTION_DAYS: z.coerce.number().int().min(0).default(0),
 });
 
 function formatErrorMessage(error: z.ZodError) {

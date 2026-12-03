@@ -7,11 +7,13 @@ import { GetMethodMetricsUseCase } from "../../../app/useCases/trafficMetrics/ge
 import { GetPathnameMetricsUseCase } from "../../../app/useCases/trafficMetrics/getPathnameMetricsUseCase";
 import { GetStatusCodeMetricsUseCase } from "../../../app/useCases/trafficMetrics/getStatusCodeMetricsUseCase";
 import { GetTrafficHeatmapUseCase } from "../../../app/useCases/trafficMetrics/getTrafficHeatmapUseCase";
+import { GetTrafficSourceStatsUseCase } from "../../../app/useCases/trafficMetrics/getTrafficSourceStatsUseCase";
 import { GetTrafficOverviewUseCase } from "../../../app/useCases/trafficMetrics/getTrafficOverviewUseCase";
 import { GetTrafficTimelineUseCase } from "../../../app/useCases/trafficMetrics/getTrafficTimelineUseCase";
 import { GetTrafficUserMetricsUseCase } from "../../../app/useCases/trafficMetrics/getTrafficUserMetricsUseCase";
 import { ListTrafficSourcesSummaryUseCase } from "../../../app/useCases/trafficMetrics/listTrafficSourcesSummaryUseCase";
 import { TrafficMetricsController } from "../../../infra/controllers/trafficMetrics/trafficMetricsController";
+import { PrismaLogStatsDAL } from "../../../infra/dal/logStats";
 import { PrismaTrafficMetricsDAL } from "../../../infra/dal/trafficMetrics";
 import { UserGateway } from "../../../infra/gateways/user";
 import { PrismaSharedTrafficSourceRepository } from "../../../infra/repositories/sharedTrafficSource";
@@ -21,6 +23,7 @@ import {
   trafficHeatmapMetricsSchema,
   trafficMetricsSchema,
   trafficSourcesSummarySchema,
+  trafficSourceStatsSchema,
   trafficUserMetricsSchema,
 } from "../../../infra/schemas/internal/trafficMetrics";
 import { RouteDTO } from "../../types/RouteDTO";
@@ -96,6 +99,15 @@ const listTrafficSourcesSummary = toHandler(
   trafficSourcesSummarySchema,
 );
 
+const getTrafficSourceStats = toHandler(
+  new GetTrafficSourceStatsUseCase(
+    new PrismaLogStatsDAL(),
+    trafficSourceAccess,
+    userGateway,
+  ),
+  trafficSourceStatsSchema,
+);
+
 export {
   getDomainMetrics,
   getLatencyDistribution,
@@ -104,6 +116,7 @@ export {
   getStatusCodeMetrics,
   getTrafficHeatmap,
   getTrafficOverview,
+  getTrafficSourceStats,
   getTrafficTimeline,
   getTrafficUserMetrics,
   listTrafficSourcesSummary,

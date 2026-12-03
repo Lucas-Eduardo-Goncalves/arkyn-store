@@ -24,7 +24,7 @@ enum Level {
 }
 
 model TrafficSource {
-  id            String                @id
+  id            String                   @id
   name          String
   trafficDomain String
   userId        String
@@ -38,6 +38,8 @@ model TrafficSource {
   coreLog       CoreLog[]
   webhook       Webhook[]
   shares        SharedTrafficSource[]
+  stats         TrafficSourceStats?
+  hourlyStats   HttpTrafficHourlyStats[]
 
   @@index([userId, createdAt, updatedAt])
 }
@@ -99,6 +101,7 @@ model Domain {
   httpTraffic     HttpTraffic[]
 
   @@index([trafficSourceId, createdAt])
+  @@index([value])
 }
 
 model Pathname {
@@ -112,6 +115,7 @@ model Pathname {
   httpTraffic     HttpTraffic[]
 
   @@index([trafficSourceId, createdAt])
+  @@index([domainId, value])
 }
 
 model Request {
@@ -154,8 +158,12 @@ model HttpTraffic {
   request         Request       @relation(fields: [requestId], references: [id], onDelete: Cascade)
   response        Response      @relation(fields: [responseId], references: [id], onDelete: Cascade)
 
-  @@index([status, method, level, trafficUserId, trafficSourceId, elapsedTime, domainId, pathnameId, createdAt])
+  // Every query is scoped by traffic source and time; the extra indexes
+  // serve the level filter and the cascades of domain / pathname deletes.
   @@index([trafficSourceId, createdAt])
+  @@index([trafficSourceId, level, createdAt])
+  @@index([domainId])
+  @@index([pathnameId, createdAt])
 }
 
 model CoreLog {
@@ -174,6 +182,9 @@ model CoreLog {
   trafficSource   TrafficSource @relation(fields: [trafficSourceId], references: [id], onDelete: Cascade)
   request         Request       @relation(fields: [requestId], references: [id], onDelete: Cascade)
   response        Response      @relation(fields: [responseId], references: [id], onDelete: Cascade)
+
+  @@index([trafficSourceId, createdAt])
+  @@index([corePathnameId])
 }
 
 model CorePathname {
@@ -184,6 +195,8 @@ model CorePathname {
   trafficSource   TrafficSource @relation(fields: [trafficSourceId], references: [id], onDelete: Cascade)
   exception       Exception[]
   coreLog         CoreLog[]
+
+  @@index([value])
 }
 
 model Exception {
@@ -200,6 +213,8 @@ model Exception {
   trafficSource       TrafficSource         @relation(fields: [trafficSourceId], references: [id], onDelete: Cascade)
   corePathname        CorePathname          @relation(fields: [corePathnameId], references: [id], onDelete: Cascade)
   exceptionOccurrence ExceptionOccurrence[]
+
+  @@index([trafficSourceId, lastSeenAt])
 }
 
 model ExceptionOccurrence {
@@ -207,4 +222,46 @@ model ExceptionOccurrence {
   exceptionId String
   createdAt   DateTime
   exception   Exception @relation(fields: [exceptionId], references: [id], onDelete: Cascade)
+
+  @@index([exceptionId, createdAt])
+}
+
+// Running counters of the logs currently stored for each traffic source.
+// The store keeps them up to date (buffered increments on insert, exact
+// decrements on delete and retention), so listings, cards and pagination
+// never need a count(*) over the log tables.
+model TrafficSourceStats {
+  trafficSourceId       String        @id
+  httpTrafficCount      BigInt        @default(0)
+  httpTrafficInfo       BigInt        @default(0)
+  httpTrafficWarning    BigInt        @default(0)
+  httpTrafficFatal      BigInt        @default(0)
+  httpTrafficElapsedSum BigInt        @default(0)
+  coreLogCount          BigInt        @default(0)
+  coreLogInfo           BigInt        @default(0)
+  coreLogWarning        BigInt        @default(0)
+  coreLogFatal          BigInt        @default(0)
+  lastHttpTrafficAt     DateTime?
+  lastCoreLogAt         DateTime?
+  updatedAt             DateTime
+  trafficSource         TrafficSource @relation(fields: [trafficSourceId], references: [id], onDelete: Cascade)
+}
+
+// One row per traffic source and hour (UTC) with the HttpTraffic received in
+// it. Tiny compared to the raw logs and never removed by log retention, so
+// long-range numbers stay cheap and survive the raw data being purged.
+model HttpTrafficHourlyStats {
+  trafficSourceId String
+  bucket          DateTime
+  totalRequests   Int           @default(0)
+  clientErrors    Int           @default(0)
+  serverErrors    Int           @default(0)
+  fatalCount      Int           @default(0)
+  elapsedTimeSum  BigInt        @default(0)
+  elapsedTimeMax  Int           @default(0)
+  apdexSatisfied  Int           @default(0)
+  apdexTolerating Int           @default(0)
+  trafficSource   TrafficSource @relation(fields: [trafficSourceId], references: [id], onDelete: Cascade)
+
+  @@id([trafficSourceId, bucket])
 }

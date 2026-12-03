@@ -1,10 +1,16 @@
 import { TimelineMetricsRow } from "../../../domain/dal/trafficMetrics";
 import { round } from "../../services/metricsPeriod";
-import { TrafficMetricsInput, TrafficMetricsUseCase } from "./trafficMetricsUseCase";
+import {
+  TrafficMetricsContext,
+  TrafficMetricsInput,
+  TrafficMetricsUseCase,
+} from "./trafficMetricsUseCase";
 
 class GetTrafficTimelineUseCase extends TrafficMetricsUseCase {
-  async execute(input: TrafficMetricsInput, token: string) {
-    const { period, range } = await this.resolveContext(input, token);
+  protected async compute(
+    input: TrafficMetricsInput,
+    { period, range }: TrafficMetricsContext,
+  ) {
 
     const rows = await this.trafficMetricsDAL.getTimeline(
       range,

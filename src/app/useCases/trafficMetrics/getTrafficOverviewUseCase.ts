@@ -1,15 +1,18 @@
 import { APDEX_THRESHOLD_MS } from "../../../domain/dal/trafficMetrics";
 import { percentage, percentageChange, round } from "../../services/metricsPeriod";
-import { TrafficMetricsInput, TrafficMetricsUseCase } from "./trafficMetricsUseCase";
+import {
+  TrafficMetricsContext,
+  TrafficMetricsInput,
+  TrafficMetricsUseCase,
+} from "./trafficMetricsUseCase";
 
 type HealthStatus = "idle" | "healthy" | "degraded" | "critical";
 
 class GetTrafficOverviewUseCase extends TrafficMetricsUseCase {
-  async execute(input: TrafficMetricsInput, token: string) {
-    const { period, range, previousRange } = await this.resolveContext(
-      input,
-      token,
-    );
+  protected async compute(
+    input: TrafficMetricsInput,
+    { period, range, previousRange }: TrafficMetricsContext,
+  ) {
 
     const [current, previous, lastTrafficMs] = await Promise.all([
       this.trafficMetricsDAL.getOverview(range),

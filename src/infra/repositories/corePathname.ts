@@ -2,7 +2,10 @@ import { CorePathnameSearchParams } from "../../app/search/corePathnameSearchPar
 import { SearchResult } from "../../app/shared/searchResult";
 import { CorePathname } from "../../domain/entities/corePathname";
 import { CorePathnameRepository } from "../../domain/repositories/corePathname";
+import { Prisma } from "@prisma/client";
+
 import { databaseConnection } from "../adapters/dbAdapter";
+import { subtractCoreLogsSql } from "../dal/logStatsSql";
 import { CorePathnameMapper } from "../mappers/corePathname";
 
 class PrismaCorePathnameRepository implements CorePathnameRepository {
@@ -50,9 +53,14 @@ class PrismaCorePathnameRepository implements CorePathnameRepository {
   }
 
   async deleteCorePathname(corePathnameId: string): Promise<void> {
-    await databaseConnection.corePathname.delete({
-      where: { id: corePathnameId },
-    });
+    // The delete cascades to the pathname's CoreLog: take them out of the
+    // counters in the same transaction.
+    await databaseConnection.$transaction([
+      databaseConnection.$executeRaw(
+        subtractCoreLogsSql(Prisma.sql`c."corePathnameId" = ${corePathnameId}`),
+      ),
+      databaseConnection.corePathname.delete({ where: { id: corePathnameId } }),
+    ]);
   }
 }
 

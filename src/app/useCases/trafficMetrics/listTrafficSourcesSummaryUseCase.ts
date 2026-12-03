@@ -1,5 +1,6 @@
 import { TrafficMetricsDAL } from "../../../domain/dal/trafficMetrics";
 import { UserGatewayDTO } from "../../../domain/gateways/user";
+import { metricsCache } from "../../services/metricsCache";
 import {
   MetricsPeriod,
   MetricsPeriodKey,
@@ -10,7 +11,8 @@ import {
 type InputProps = { period: MetricsPeriodKey };
 
 // Lightweight counters for every traffic source the user can see
-// (owned + accepted shares), used by the traffic sources listing.
+// (owned + accepted shares), used by the traffic sources listing. Served
+// from the hourly aggregates + running counters, never from a full scan.
 class ListTrafficSourcesSummaryUseCase {
   constructor(
     private trafficMetricsDAL: TrafficMetricsDAL,
@@ -19,10 +21,20 @@ class ListTrafficSourcesSummaryUseCase {
 
   async execute(input: InputProps, token: string) {
     const user = await this.userGateway.findUnique(token);
-    const period = new MetricsPeriod(input.period, user.utc);
+
+    // Visibility depends on the user, so the cache entry is per user.
+    const key = ["ListTrafficSourcesSummary", user.id, user.utc, input.period];
+
+    return metricsCache.remember(key.join("|"), input.period, () =>
+      this.compute(input, user.id, user.utc),
+    );
+  }
+
+  private async compute(input: InputProps, userId: string, utc: number) {
+    const period = new MetricsPeriod(input.period, utc);
 
     const rows = await this.trafficMetricsDAL.getTrafficSourcesSummary(
-      user.id,
+      userId,
       period.startDate,
       period.endDate,
     );
@@ -39,6 +51,13 @@ class ListTrafficSourcesSummaryUseCase {
       ),
       avgLatency: round(row.avgLatency),
       lastTrafficAt: period.formatInstant(row.lastTrafficMs),
+      // Logs currently stored, whatever the period.
+      stored: {
+        httpTraffics: row.storedHttpTraffics,
+        warning: row.storedWarning,
+        fatal: row.storedFatal,
+        coreLogs: row.storedCoreLogs,
+      },
     }));
 
     return { period: period.toJson(), trafficSources };

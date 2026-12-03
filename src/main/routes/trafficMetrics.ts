@@ -9,6 +9,7 @@ import {
   getStatusCodeMetrics,
   getTrafficHeatmap,
   getTrafficOverview,
+  getTrafficSourceStats,
   getTrafficTimeline,
   getTrafficUserMetrics,
   listTrafficSourcesSummary,
@@ -23,6 +24,10 @@ trafficMetricsRoutes.get("/traffic-sources/summary", async (c) =>
 
 trafficMetricsRoutes.get("/:trafficSourceId/overview", async (c) =>
   adaptRoute(c, getTrafficOverview.handle)
+);
+
+trafficMetricsRoutes.get("/:trafficSourceId/stats", async (c) =>
+  adaptRoute(c, getTrafficSourceStats.handle)
 );
 
 trafficMetricsRoutes.get("/:trafficSourceId/timeline", async (c) =>

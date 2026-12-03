@@ -37,6 +37,10 @@ const trafficUserMetricsSchema = trafficMetricsSchema.extend({
   limit: limitSchema(10, 50),
 });
 
+const trafficSourceStatsSchema = z.object({
+  trafficSourceId: z.uuid("Invalid traffic source id format"),
+});
+
 const trafficSourcesSummarySchema = z.object({
   period: periodSchema,
 });
@@ -46,5 +50,6 @@ export {
   trafficHeatmapMetricsSchema,
   trafficMetricsSchema,
   trafficSourcesSummarySchema,
+  trafficSourceStatsSchema,
   trafficUserMetricsSchema,
 };

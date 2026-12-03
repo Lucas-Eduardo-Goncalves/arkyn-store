@@ -1,8 +1,14 @@
-import { TrafficMetricsInput, TrafficMetricsUseCase } from "./trafficMetricsUseCase";
+import {
+  TrafficMetricsContext,
+  TrafficMetricsInput,
+  TrafficMetricsUseCase,
+} from "./trafficMetricsUseCase";
 
 class GetTrafficHeatmapUseCase extends TrafficMetricsUseCase {
-  async execute(input: TrafficMetricsInput, token: string) {
-    const { period, range } = await this.resolveContext(input, token);
+  protected async compute(
+    input: TrafficMetricsInput,
+    { period, range }: TrafficMetricsContext,
+  ) {
 
     const rows = await this.trafficMetricsDAL.getHeatmap(
       range,

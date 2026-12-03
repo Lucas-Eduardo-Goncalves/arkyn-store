@@ -1,12 +1,18 @@
 import { percentage, round } from "../../services/metricsPeriod";
-import { TrafficMetricsInput, TrafficMetricsUseCase } from "./trafficMetricsUseCase";
+import {
+  TrafficMetricsContext,
+  TrafficMetricsInput,
+  TrafficMetricsUseCase,
+} from "./trafficMetricsUseCase";
 
 const STATUS_CLASSES = ["1xx", "2xx", "3xx", "4xx", "5xx"] as const;
 const TOP_STATUS_CODES = 15;
 
 class GetStatusCodeMetricsUseCase extends TrafficMetricsUseCase {
-  async execute(input: TrafficMetricsInput, token: string) {
-    const { period, range } = await this.resolveContext(input, token);
+  protected async compute(
+    input: TrafficMetricsInput,
+    { period, range }: TrafficMetricsContext,
+  ) {
     const rows = await this.trafficMetricsDAL.getStatusCodes(range);
 
     const total = rows.reduce((sum, row) => sum + row.totalRequests, 0);
