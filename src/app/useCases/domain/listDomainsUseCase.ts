@@ -3,6 +3,7 @@ import { DomainRepository } from "../../../domain/repositories/domain";
 import { TrafficSourceRepository } from "../../../domain/repositories/trafficSource";
 import { HttpAdapter } from "../../../infra/adapters/httpAdapter";
 import { DomainSearchParams } from "../../search/domainSearchParams";
+import { trafficSourceAccess } from "../../../infra/service/trafficSourceAccess";
 
 type InputProps = {
   page?: number;
@@ -34,6 +35,8 @@ class ListDomainsUseCase {
     if (!trafficSource) {
       throw HttpAdapter.notFound("Traffic source not found");
     }
+
+    await trafficSourceAccess.assertCanRead(trafficSource, user);
 
     return domains.toJson(user.utc);
   }

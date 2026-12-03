@@ -1,6 +1,7 @@
 import { UserGatewayDTO } from "../../../domain/gateways/user";
 import { TrafficSourceRepository } from "../../../domain/repositories/trafficSource";
 import { HttpAdapter } from "../../../infra/adapters/httpAdapter";
+import { trafficSourceAccess } from "../../../infra/service/trafficSourceAccess";
 
 type InputProps = {
   trafficSourceId: string;
@@ -25,6 +26,8 @@ class UpdateTrafficSourceUseCase {
     if (!trafficSource) {
       throw HttpAdapter.notFound("Traffic source not found");
     }
+
+    trafficSourceAccess.assertCanManage(trafficSource, user);
 
     trafficSource.update({ name, trafficDomain });
 

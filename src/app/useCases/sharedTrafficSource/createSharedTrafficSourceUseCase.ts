@@ -59,6 +59,8 @@ class CreateSharedTrafficSourceUseCase {
     const sharedTrafficSource = SharedTrafficSource.create({
       userId: user.id,
       sharedWithId: sharedUser.id,
+      sharedWithEmail: sharedUser.email,
+      sharedWithName: sharedUser.name,
       trafficSource,
     });
 

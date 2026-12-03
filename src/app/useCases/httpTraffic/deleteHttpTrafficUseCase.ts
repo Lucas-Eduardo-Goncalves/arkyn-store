@@ -1,6 +1,7 @@
 import { HttpTrafficRepository } from "../../../domain/repositories/httpTraffic";
 import { TrafficSourceRepository } from "../../../domain/repositories/trafficSource";
 import { HttpAdapter } from "../../../infra/adapters/httpAdapter";
+import { currentUser, trafficSourceAccess } from "../../../infra/service/trafficSourceAccess";
 
 class DeleteHttpTrafficUseCase {
   constructor(
@@ -8,7 +9,7 @@ class DeleteHttpTrafficUseCase {
     private trafficSourceRepository: TrafficSourceRepository,
   ) {}
 
-  async execute(httpTrafficId: string, userId: string) {
+  async execute(httpTrafficId: string, token: string) {
     const httpTraffic =
       await this.httpTrafficRepository.findById(httpTrafficId);
 
@@ -23,6 +24,8 @@ class DeleteHttpTrafficUseCase {
     if (!trafficSource) {
       throw HttpAdapter.notFound("Traffic source not found");
     }
+
+    trafficSourceAccess.assertCanManage(trafficSource, await currentUser(token));
 
     await this.httpTrafficRepository.deleteHttpTraffic(httpTraffic.id);
   }

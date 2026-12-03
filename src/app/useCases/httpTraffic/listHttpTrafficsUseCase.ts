@@ -4,6 +4,7 @@ import { TrafficSourceRepository } from "../../../domain/repositories/trafficSou
 import { HttpAdapter } from "../../../infra/adapters/httpAdapter";
 import { HttpMethod } from "../../../main/types/HttpMethod";
 import { HttpTrafficSearchParams } from "../../search/httpTrafficSearchParams";
+import { trafficSourceAccess } from "../../../infra/service/trafficSourceAccess";
 
 type InputProps = {
   page?: number;
@@ -39,6 +40,8 @@ class ListHttpTrafficsUseCase {
     if (!trafficSource) {
       throw HttpAdapter.notFound("Traffic source not found");
     }
+
+    await trafficSourceAccess.assertCanRead(trafficSource, user);
 
     return httpTraffics.toJson(user.utc);
   }

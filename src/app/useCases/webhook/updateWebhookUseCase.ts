@@ -2,6 +2,7 @@ import { UserGatewayDTO } from "../../../domain/gateways/user";
 import { TrafficSourceRepository } from "../../../domain/repositories/trafficSource";
 import { WebhookRepository } from "../../../domain/repositories/webhook";
 import { HttpAdapter } from "../../../infra/adapters/httpAdapter";
+import { trafficSourceAccess } from "../../../infra/service/trafficSourceAccess";
 
 type InputProps = {
   webhookId: string;
@@ -35,6 +36,8 @@ class UpdateWebhookUseCase {
     if (!trafficSource) {
       throw HttpAdapter.notFound("Traffic source not found");
     }
+
+    trafficSourceAccess.assertCanManage(trafficSource, user);
 
     webhook.updateWebhook({ value, level });
 

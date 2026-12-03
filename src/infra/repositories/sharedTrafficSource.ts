@@ -53,6 +53,8 @@ class PrismaSharedTrafficSourceRepository implements SharedTrafficSourceReposito
         id: sharedTrafficSource.id,
         permission: sharedTrafficSource.permission,
         sharedWithId: sharedTrafficSource.sharedWithId,
+        sharedWithEmail: sharedTrafficSource.sharedWithEmail,
+        sharedWithName: sharedTrafficSource.sharedWithName,
         status: sharedTrafficSource.status,
         trafficSourceId: sharedTrafficSource.trafficSource.id,
         updatedAt: sharedTrafficSource.updatedAt,
@@ -73,6 +75,8 @@ class PrismaSharedTrafficSourceRepository implements SharedTrafficSourceReposito
         id: sharedTrafficSource.id,
         permission: sharedTrafficSource.permission,
         sharedWithId: sharedTrafficSource.sharedWithId,
+        sharedWithEmail: sharedTrafficSource.sharedWithEmail,
+        sharedWithName: sharedTrafficSource.sharedWithName,
         status: sharedTrafficSource.status,
         trafficSourceId: sharedTrafficSource.trafficSource.id,
         updatedAt: sharedTrafficSource.updatedAt,
@@ -81,6 +85,25 @@ class PrismaSharedTrafficSourceRepository implements SharedTrafficSourceReposito
     });
 
     return sharedTrafficSource;
+  }
+
+  async findAllByTrafficSourceId(
+    trafficSourceId: string,
+  ): Promise<SharedTrafficSource[]> {
+    const sharedTrafficSources =
+      await databaseConnection.sharedTrafficSource.findMany({
+        where: { trafficSourceId },
+        include: { trafficSource: true },
+        orderBy: { createdAt: "desc" },
+      });
+
+    return sharedTrafficSources.map(SharedTrafficSourceMapper.toEntity);
+  }
+
+  async deleteSharedTrafficSource(sharedTrafficSourceId: string): Promise<void> {
+    await databaseConnection.sharedTrafficSource.delete({
+      where: { id: sharedTrafficSourceId },
+    });
   }
 }
 

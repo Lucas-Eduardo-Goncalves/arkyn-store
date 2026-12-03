@@ -1,5 +1,6 @@
 import { HttpTrafficRecordDAL } from "../../../domain/dal/httpTrafficRecord";
 import { UserGatewayDTO } from "../../../domain/gateways/user";
+import { trafficSourceAccess } from "../../../infra/service/trafficSourceAccess";
 
 class ListHttpTrafficRecordUseCase {
   constructor(
@@ -14,6 +15,10 @@ class ListHttpTrafficRecordUseCase {
     ]);
 
     if (!httpTrafficRecord) return null;
+    await trafficSourceAccess.ensureCanRead(
+      httpTrafficRecord._httpTraffic.trafficSourceId,
+      user,
+    );
     return httpTrafficRecord.toJson(user.utc);
   }
 }

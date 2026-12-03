@@ -6,6 +6,8 @@ type ConstructorProps = {
   id: string;
   userId: string;
   sharedWithId: string;
+  sharedWithEmail: string | null;
+  sharedWithName: string | null;
   trafficSource: TrafficSource;
   permission: "readOnly";
   status: "pending" | "accepted" | "rejected";
@@ -16,6 +18,8 @@ type ConstructorProps = {
 type CreateSharedTrafficSourceProps = {
   userId: string;
   sharedWithId: string;
+  sharedWithEmail: string;
+  sharedWithName: string;
   trafficSource: TrafficSource;
 };
 
@@ -25,6 +29,8 @@ class SharedTrafficSource {
   id: string;
   userId: string;
   sharedWithId: string;
+  sharedWithEmail: string | null;
+  sharedWithName: string | null;
   trafficSource: TrafficSource;
   permission: "readOnly";
   status: "pending" | "accepted" | "rejected";
@@ -35,6 +41,8 @@ class SharedTrafficSource {
     this.id = props.id;
     this.userId = props.userId;
     this.sharedWithId = props.sharedWithId;
+    this.sharedWithEmail = props.sharedWithEmail;
+    this.sharedWithName = props.sharedWithName;
     this.trafficSource = props.trafficSource;
     this.permission = props.permission;
     this.status = props.status;
@@ -47,6 +55,8 @@ class SharedTrafficSource {
       id: IdAdapter.generate(),
       userId: props.userId,
       sharedWithId: props.sharedWithId,
+      sharedWithEmail: props.sharedWithEmail,
+      sharedWithName: props.sharedWithName,
       trafficSource: props.trafficSource,
       permission: "readOnly",
       status: "pending",
@@ -60,6 +70,8 @@ class SharedTrafficSource {
       id: props.id,
       userId: props.userId,
       sharedWithId: props.sharedWithId,
+      sharedWithEmail: props.sharedWithEmail ?? null,
+      sharedWithName: props.sharedWithName ?? null,
       trafficSource: props.trafficSource,
       permission: props.permission,
       status: props.status,
@@ -83,6 +95,8 @@ class SharedTrafficSource {
       id: this.id,
       userId: this.userId,
       sharedWithId: this.sharedWithId,
+      sharedWithEmail: this.sharedWithEmail,
+      sharedWithName: this.sharedWithName,
       trafficSource: this.trafficSource,
       permission: this.permission,
       status: this.status,

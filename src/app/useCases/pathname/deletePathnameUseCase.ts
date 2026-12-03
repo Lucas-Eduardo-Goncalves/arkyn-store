@@ -1,6 +1,7 @@
 import { PathnameRepository } from "../../../domain/repositories/pathname";
 import { TrafficSourceRepository } from "../../../domain/repositories/trafficSource";
 import { HttpAdapter } from "../../../infra/adapters/httpAdapter";
+import { currentUser, trafficSourceAccess } from "../../../infra/service/trafficSourceAccess";
 
 class DeletePathnameUseCase {
   constructor(
@@ -8,7 +9,7 @@ class DeletePathnameUseCase {
     private trafficSourceRepository: TrafficSourceRepository,
   ) {}
 
-  async execute(pathnameId: string, userId: string) {
+  async execute(pathnameId: string, token: string) {
     const pathname = await this.pathnameRepository.findById(pathnameId);
 
     if (!pathname) {
@@ -22,6 +23,8 @@ class DeletePathnameUseCase {
     if (!trafficSource) {
       throw HttpAdapter.notFound("Traffic source not found");
     }
+
+    trafficSourceAccess.assertCanManage(trafficSource, await currentUser(token));
 
     await this.pathnameRepository.deletePathname(pathname.id);
   }

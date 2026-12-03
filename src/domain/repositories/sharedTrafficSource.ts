@@ -18,6 +18,10 @@ type SharedTrafficSourceRepository = {
   updateSharedTrafficSource: (
     sharedTrafficSource: SharedTrafficSource,
   ) => Promise<SharedTrafficSource>;
+  findAllByTrafficSourceId: (
+    trafficSourceId: string,
+  ) => Promise<SharedTrafficSource[]>;
+  deleteSharedTrafficSource: (sharedTrafficSourceId: string) => Promise<void>;
 };
 
 export type { SharedTrafficSourceRepository };

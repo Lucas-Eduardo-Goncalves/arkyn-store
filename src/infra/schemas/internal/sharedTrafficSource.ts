@@ -10,6 +10,10 @@ const acceptSharedTrafficSourceSchema = z.object({
   sharedTrafficSourceId: z.uuid("Invalid id format"),
 });
 
+const listTrafficSourceCollaboratorsSchema = z.object({
+  trafficSourceId: z.uuid("Invalid id format"),
+});
+
 const rejectSharedTrafficSourceSchema = acceptSharedTrafficSourceSchema;
 const deleteSharedTrafficSourceSchema = acceptSharedTrafficSourceSchema;
 
@@ -22,5 +26,6 @@ export {
   createSharedTrafficSourceSchema,
   deleteSharedTrafficSourceSchema,
   listSharedTrafficSourcesSchema,
+  listTrafficSourceCollaboratorsSchema,
   rejectSharedTrafficSourceSchema,
 };

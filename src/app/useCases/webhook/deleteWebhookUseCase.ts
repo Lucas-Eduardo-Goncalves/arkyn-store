@@ -1,6 +1,7 @@
 import { TrafficSourceRepository } from "../../../domain/repositories/trafficSource";
 import { WebhookRepository } from "../../../domain/repositories/webhook";
 import { HttpAdapter } from "../../../infra/adapters/httpAdapter";
+import { currentUser, trafficSourceAccess } from "../../../infra/service/trafficSourceAccess";
 
 type InputProps = {
   webhookId: string;
@@ -12,7 +13,7 @@ class DeleteWebhookUseCase {
     private trafficSourceRepository: TrafficSourceRepository,
   ) {}
 
-  async execute(input: InputProps, userId: string) {
+  async execute(input: InputProps, token: string) {
     const { webhookId } = input;
 
     const webhook = await this.webhookRepository.findById(webhookId);
@@ -28,6 +29,8 @@ class DeleteWebhookUseCase {
     if (!trafficSource) {
       throw HttpAdapter.notFound("Traffic source not found");
     }
+
+    trafficSourceAccess.assertCanManage(trafficSource, await currentUser(token));
 
     await this.webhookRepository.deleteWebhook(webhook);
 

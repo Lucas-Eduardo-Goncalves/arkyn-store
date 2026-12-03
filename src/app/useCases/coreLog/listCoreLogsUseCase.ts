@@ -3,6 +3,7 @@ import { CoreLogRepository } from "../../../domain/repositories/coreLog";
 import { TrafficSourceRepository } from "../../../domain/repositories/trafficSource";
 import { HttpAdapter } from "../../../infra/adapters/httpAdapter";
 import { CoreLogSearchParams } from "../../search/coreLogSearchParams";
+import { trafficSourceAccess } from "../../../infra/service/trafficSourceAccess";
 
 type InputProps = {
   page?: number;
@@ -34,6 +35,8 @@ class ListCoreLogsUseCase {
     if (!trafficSource) {
       throw HttpAdapter.notFound("Traffic source not found");
     }
+
+    await trafficSourceAccess.assertCanRead(trafficSource, user);
 
     return coreLogs.toJson(user.utc);
   }

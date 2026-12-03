@@ -58,6 +58,10 @@ model SharedTrafficSource {
   id              String           @id
   userId          String
   sharedWithId    String
+  // Snapshot of the invited user, shown in the collaborators list (the auth
+  // service has no lookup by id). Null for invites created before it existed.
+  sharedWithEmail String?
+  sharedWithName  String?
   trafficSourceId String
   permission      SharedPermission
   status          SharedStatus
@@ -66,6 +70,7 @@ model SharedTrafficSource {
   trafficSource   TrafficSource    @relation(fields: [trafficSourceId], references: [id], onDelete: Cascade)
 
   @@index([sharedWithId, trafficSourceId, createdAt, updatedAt])
+  @@index([trafficSourceId, createdAt])
 }
 
 enum WebhookType {

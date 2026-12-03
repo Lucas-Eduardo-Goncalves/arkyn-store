@@ -1,6 +1,7 @@
 import { UserGatewayDTO } from "../../../domain/gateways/user";
 import { CorePathnameRepository } from "../../../domain/repositories/corePathname";
 import { CorePathnameSearchParams } from "../../search/corePathnameSearchParams";
+import { trafficSourceAccess } from "../../../infra/service/trafficSourceAccess";
 
 type InputProps = {
   page?: number;
@@ -22,10 +23,11 @@ class ListCorePathnamesUseCase {
   async execute(input: InputProps, token: string) {
     const searchParams = new CorePathnameSearchParams(input);
 
-    const [corePathnames, user] = await Promise.all([
-      this.corePathnameRepository.findAll(searchParams),
-      this.userGateway.findUnique(token),
-    ]);
+    const user = await this.userGateway.findUnique(token);
+    await trafficSourceAccess.ensureCanRead(input.filter.trafficSourceId, user);
+
+    const corePathnames =
+      await this.corePathnameRepository.findAll(searchParams);
 
     return corePathnames.toJson(user.utc);
   }

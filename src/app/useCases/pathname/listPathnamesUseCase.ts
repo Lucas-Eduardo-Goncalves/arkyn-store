@@ -4,6 +4,7 @@ import { PathnameRepository } from "../../../domain/repositories/pathname";
 import { TrafficSourceRepository } from "../../../domain/repositories/trafficSource";
 import { HttpAdapter } from "../../../infra/adapters/httpAdapter";
 import { PathnameSearchParams } from "../../search/pathnameSearchParams";
+import { trafficSourceAccess } from "../../../infra/service/trafficSourceAccess";
 
 type InputProps = {
   page?: number;
@@ -38,6 +39,8 @@ class ListPathnamesUseCase {
     if (!trafficSource) {
       throw HttpAdapter.notFound("Traffic source not found");
     }
+
+    await trafficSourceAccess.assertCanRead(trafficSource, user);
 
     if (!domain) {
       throw HttpAdapter.notFound("Domain not found");

@@ -10,7 +10,7 @@ class DeleteCorePathnameController {
 
   async handle(route: RouteDTO) {
     try {
-      await AuthMiddleware.authenticate(route);
+      const { token } = await AuthMiddleware.authenticate(route);
       const corePathnameId = route.request.params?.corePathnameId;
 
       const schemaValidator = new SchemaValidatorAdapter(
@@ -20,7 +20,8 @@ class DeleteCorePathnameController {
       const validatedBody = schemaValidator.validate({ corePathnameId });
 
       const trafficSource = await this.deleteCorePathnameUseCase.execute(
-        validatedBody.corePathnameId
+        validatedBody.corePathnameId,
+        token
       );
 
       return route.response.json(trafficSource);

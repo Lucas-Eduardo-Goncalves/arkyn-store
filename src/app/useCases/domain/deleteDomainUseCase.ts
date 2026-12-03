@@ -1,6 +1,7 @@
 import { DomainRepository } from "../../../domain/repositories/domain";
 import { TrafficSourceRepository } from "../../../domain/repositories/trafficSource";
 import { HttpAdapter } from "../../../infra/adapters/httpAdapter";
+import { currentUser, trafficSourceAccess } from "../../../infra/service/trafficSourceAccess";
 
 class DeleteDomainUseCase {
   constructor(
@@ -8,7 +9,7 @@ class DeleteDomainUseCase {
     private trafficSourceRepository: TrafficSourceRepository,
   ) {}
 
-  async execute(domainId: string, userId: string) {
+  async execute(domainId: string, token: string) {
     const domain = await this.domainRepository.findById(domainId);
 
     if (!domain) {
@@ -22,6 +23,8 @@ class DeleteDomainUseCase {
     if (!trafficSource) {
       throw HttpAdapter.notFound("Traffic source not found");
     }
+
+    trafficSourceAccess.assertCanManage(trafficSource, await currentUser(token));
 
     await this.domainRepository.deleteDomain(domain.id);
   }

@@ -1,6 +1,7 @@
 import { UserGatewayDTO } from "../../../domain/gateways/user";
 import { TrafficSourceRepository } from "../../../domain/repositories/trafficSource";
 import { HttpAdapter } from "../../../infra/adapters/httpAdapter";
+import { trafficSourceAccess } from "../../../infra/service/trafficSourceAccess";
 
 class ListTrafficSourceByIdUseCase {
   constructor(
@@ -15,6 +16,7 @@ class ListTrafficSourceByIdUseCase {
     ]);
 
     if (!trafficSource) throw HttpAdapter.notFound("Traffic Source not found");
+    await trafficSourceAccess.assertCanRead(trafficSource, user);
     return trafficSource.toJson(user.utc);
   }
 }

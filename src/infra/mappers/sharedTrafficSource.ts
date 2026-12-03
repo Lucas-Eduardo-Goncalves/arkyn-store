@@ -9,6 +9,8 @@ type SharedTrafficSourceMapperDTO = {
   trafficSourceId: string;
   status: "pending" | "accepted" | "rejected";
   sharedWithId: string;
+  sharedWithEmail: string | null;
+  sharedWithName: string | null;
   permission: "readOnly";
   trafficSource: {
     id: string;
@@ -28,6 +30,8 @@ class SharedTrafficSourceMapper {
       id: sharedTrafficSource.id,
       userId: sharedTrafficSource.userId,
       sharedWithId: sharedTrafficSource.sharedWithId,
+      sharedWithEmail: sharedTrafficSource.sharedWithEmail,
+      sharedWithName: sharedTrafficSource.sharedWithName,
       status: sharedTrafficSource.status,
       permission: sharedTrafficSource.permission,
       createdAt: sharedTrafficSource.createdAt,
