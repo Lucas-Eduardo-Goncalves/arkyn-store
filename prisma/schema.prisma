@@ -155,6 +155,7 @@ model HttpTraffic {
   response        Response      @relation(fields: [responseId], references: [id], onDelete: Cascade)
 
   @@index([status, method, level, trafficUserId, trafficSourceId, elapsedTime, domainId, pathnameId, createdAt])
+  @@index([trafficSourceId, createdAt])
 }
 
 model CoreLog {

@@ -18,6 +18,7 @@ import { pathnameRoutes } from "./main/routes/pathname";
 import { requestRoutes } from "./main/routes/request";
 import { responseRoutes } from "./main/routes/response";
 import { sharedTrafficSourceRoutes } from "./main/routes/sharedTrafficSource";
+import { trafficMetricsRoutes } from "./main/routes/trafficMetrics";
 import { trafficSourceRoutes } from "./main/routes/trafficSource";
 import { webhookRoutes } from "./main/routes/webhook";
 
@@ -38,6 +39,7 @@ app.route("/core-pathnames", corePathnameRoutes);
 app.route("/domains", domainRoutes);
 app.route("/http-traffic-records", httpTrafficRecordRoutes);
 app.route("/http-traffics", httpTrafficRoutes);
+app.route("/metrics", trafficMetricsRoutes);
 app.route("/pathnames", pathnameRoutes);
 app.route("/requests", requestRoutes);
 app.route("/responses", responseRoutes);
