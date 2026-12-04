@@ -1,6 +1,11 @@
 import type { MetricsPeriodKey } from "./metricsPeriod";
 
-type Entry = { expiresAt: number; value: Promise<unknown> };
+type Entry = {
+  createdAt: number;
+  expiresAt: number;
+  version: string;
+  value: Promise<unknown>;
+};
 
 // How long a computed metric is reused. Longer periods change slowly in
 // relative terms and are the most expensive to aggregate.
@@ -9,6 +14,17 @@ const TTL_BY_PERIOD: Record<MetricsPeriodKey, number> = {
   "24h": 60_000,
   "7d": 5 * 60_000,
   "30d": 10 * 60_000,
+};
+
+// An entry is dropped as soon as the data version changes (new or deleted
+// logs), so all replicas agree within the counters flush interval (~2s).
+// Long periods are expensive and barely move with a few new logs: they keep
+// an entry this long even if the version changed.
+const MIN_REUSE_BY_PERIOD: Record<MetricsPeriodKey, number> = {
+  "1h": 0,
+  "24h": 0,
+  "7d": 30_000,
+  "30d": 60_000,
 };
 
 const MAX_ENTRIES = 1_000;
@@ -26,10 +42,16 @@ class MetricsCache {
     key: string,
     period: MetricsPeriodKey,
     compute: () => Promise<T>,
+    version = "",
   ): Promise<T> {
     const now = Date.now();
     const cached = this.entries.get(key);
-    if (cached && cached.expiresAt > now) return cached.value as Promise<T>;
+
+    if (cached && cached.expiresAt > now) {
+      const sameData = cached.version === version;
+      const recent = now - cached.createdAt < MIN_REUSE_BY_PERIOD[period];
+      if (sameData || recent) return cached.value as Promise<T>;
+    }
 
     const value = compute();
     // Failures are not cached.
@@ -38,7 +60,12 @@ class MetricsCache {
     });
 
     this.entries.delete(key);
-    this.entries.set(key, { expiresAt: now + TTL_BY_PERIOD[period], value });
+    this.entries.set(key, {
+      createdAt: now,
+      expiresAt: now + TTL_BY_PERIOD[period],
+      version,
+      value,
+    });
     this.evict(now);
 
     return value;
@@ -65,4 +92,4 @@ class MetricsCache {
 
 const metricsCache = new MetricsCache();
 
-export { MetricsCache, metricsCache, TTL_BY_PERIOD };
+export { MetricsCache, metricsCache, MIN_REUSE_BY_PERIOD, TTL_BY_PERIOD };

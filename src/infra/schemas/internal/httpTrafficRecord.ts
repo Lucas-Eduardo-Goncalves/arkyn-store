@@ -33,6 +33,9 @@ const composeHttpTrafficRecordSchema = z.object({
   queryParams: z.string().min(1, "Query params cannot be empty"),
   responseHeaders: z.string().min(1, "Response headers cannot be empty"),
   responseBody: z.string().nullable(),
+  // Set by the ingest API when the log arrived (ISO 8601). Optional so logs
+  // queued before this field existed are still accepted.
+  receivedAt: z.iso.datetime({ offset: true }).optional(),
 });
 
 const listHttpTrafficRecordsSchema = paginationSchema

@@ -5,7 +5,7 @@ class FormatDateAdapter {
     return formatDate(
       date.toISOString().split("T"),
       "timestamp",
-      "MM/DD/YYYY at hh:mm:ss",
+      "DD/MM/YYYY at hh:mm:ss",
       utc,
     );
   }

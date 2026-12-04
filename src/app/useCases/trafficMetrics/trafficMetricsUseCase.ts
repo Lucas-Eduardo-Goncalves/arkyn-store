@@ -37,7 +37,10 @@ abstract class TrafficMetricsUseCase<
   ): Promise<Output>;
 
   async execute(input: Input, token: string): Promise<Output> {
-    const context = await this.resolveContext(input, token);
+    const [context, version] = await Promise.all([
+      this.resolveContext(input, token),
+      this.trafficMetricsDAL.getDataVersion(input.trafficSourceId),
+    ]);
 
     // The result only depends on the query and the user's time zone (labels
     // and bucket alignment), never on who asked once access is granted.
@@ -47,8 +50,11 @@ abstract class TrafficMetricsUseCase<
       JSON.stringify(input),
     ].join("|");
 
-    return metricsCache.remember(key, input.period, () =>
-      this.compute(input, context),
+    return metricsCache.remember(
+      key,
+      input.period,
+      () => this.compute(input, context),
+      version,
     );
   }
 

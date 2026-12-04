@@ -15,6 +15,7 @@ type CreateRequestProps = {
   bodyPreview: string | null;
   bodyUrl: string | null;
   queryParams: string;
+  createdAt?: Date;
 };
 
 type RestoreRequestProps = ConstructorProps;
@@ -43,7 +44,7 @@ class Request {
       bodyPreview: props.bodyPreview,
       bodyUrl: props.bodyUrl,
       queryParams: props.queryParams,
-      createdAt: new Date(),
+      createdAt: props.createdAt ?? new Date(),
     });
   }
 

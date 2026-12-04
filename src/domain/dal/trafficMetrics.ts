@@ -172,6 +172,8 @@ type TrafficMetricsDAL = {
     startDate: Date,
     endDate: Date,
   ) => Promise<TrafficSourceSummaryRow[]>;
+  // Changes whenever logs are added or removed. null = every traffic source.
+  getDataVersion: (trafficSourceId: string | null) => Promise<string>;
 };
 
 export { APDEX_THRESHOLD_MS };

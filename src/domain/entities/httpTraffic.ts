@@ -29,6 +29,8 @@ type CreateHttpTrafficProps = {
   pathnameId: string;
   requestId: string;
   responseId: string;
+  // Moment the log reached the ingest API. Defaults to now.
+  createdAt?: Date;
 };
 
 type RestoreHttpTrafficProps = ConstructorProps;
@@ -81,7 +83,7 @@ class HttpTraffic {
       pathnameId: props.pathnameId,
       requestId: props.requestId,
       responseId: props.responseId,
-      createdAt: new Date(),
+      createdAt: props.createdAt ?? new Date(),
     });
   }
 

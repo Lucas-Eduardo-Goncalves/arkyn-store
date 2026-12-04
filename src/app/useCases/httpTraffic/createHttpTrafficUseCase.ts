@@ -20,6 +20,7 @@ type InputProps = {
   elapsedTime: number;
   requestId: string;
   responseId: string;
+  createdAt?: Date;
 };
 
 class CreateHttpTrafficUseCase {
@@ -87,6 +88,7 @@ class CreateHttpTrafficUseCase {
       elapsedTime,
       requestId,
       responseId,
+      createdAt: input.createdAt,
     });
 
     await this.httpTrafficRepository.createHttpTraffic(httpTraffic);

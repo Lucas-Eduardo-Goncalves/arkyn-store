@@ -20,13 +20,19 @@ class ListTrafficSourcesSummaryUseCase {
   ) {}
 
   async execute(input: InputProps, token: string) {
-    const user = await this.userGateway.findUnique(token);
+    const [user, version] = await Promise.all([
+      this.userGateway.findUnique(token),
+      this.trafficMetricsDAL.getDataVersion(null),
+    ]);
 
     // Visibility depends on the user, so the cache entry is per user.
     const key = ["ListTrafficSourcesSummary", user.id, user.utc, input.period];
 
-    return metricsCache.remember(key.join("|"), input.period, () =>
-      this.compute(input, user.id, user.utc),
+    return metricsCache.remember(
+      key.join("|"),
+      input.period,
+      () => this.compute(input, user.id, user.utc),
+      version,
     );
   }
 

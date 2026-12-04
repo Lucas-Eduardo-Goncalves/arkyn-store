@@ -16,6 +16,7 @@ type InputProps = {
   responseHeaders: string;
   responseBody: string | null;
   elapsedTime: number;
+  receivedAt?: string;
 };
 
 class ComposeHttpTrafficRecordUseCase {
@@ -36,6 +37,7 @@ class ComposeHttpTrafficRecordUseCase {
       responseHeaders,
       responseBody,
       elapsedTime,
+      receivedAt,
     } = input;
 
     await eventMediator.publish(
@@ -55,6 +57,7 @@ class ComposeHttpTrafficRecordUseCase {
         responseBody,
         elapsedTime,
         token,
+        receivedAt,
       })
     );
 

@@ -13,6 +13,7 @@ type CreateResponseProps = {
   headers: string;
   bodyPreview: string | null;
   bodyUrl: string | null;
+  createdAt?: Date;
 };
 
 type RestoreResponseProps = ConstructorProps;
@@ -38,7 +39,7 @@ class Response {
       headers: props.headers,
       bodyPreview: props.bodyPreview || null,
       bodyUrl: props.bodyUrl || null,
-      createdAt: new Date(),
+      createdAt: props.createdAt ?? new Date(),
     });
   }
 

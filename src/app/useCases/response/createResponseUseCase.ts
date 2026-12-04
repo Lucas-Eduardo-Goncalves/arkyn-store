@@ -7,6 +7,7 @@ import { FileStorageService } from "../../../infra/service/fileStorageService";
 type InputProps = {
   headers: string;
   body: string | null;
+  createdAt?: Date;
 };
 
 class CreateResponseUseCase {
@@ -28,6 +29,7 @@ class CreateResponseUseCase {
       headers,
       bodyUrl,
       bodyPreview: body ? MaskSensitiveDataAdapter.mask(body) : null,
+      createdAt: input.createdAt,
     });
 
     await this.responseRepository.createResponse(response);

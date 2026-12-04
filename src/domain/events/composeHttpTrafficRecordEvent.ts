@@ -15,6 +15,8 @@ class ComposeHttpTrafficRecordEvent {
   readonly responseHeaders: string;
   readonly responseBody: string | null;
   readonly token: string;
+  // ISO timestamp set by the ingest API when the log arrived.
+  readonly receivedAt?: string;
 
   constructor(data: ComposeHttpTrafficRecordEvent) {
     this.domainUrl = data.domainUrl;
@@ -31,6 +33,7 @@ class ComposeHttpTrafficRecordEvent {
     this.responseHeaders = data.responseHeaders;
     this.responseBody = data.responseBody;
     this.token = data.token;
+    this.receivedAt = data.receivedAt;
   }
 }
 

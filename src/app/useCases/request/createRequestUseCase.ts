@@ -8,6 +8,7 @@ type InputProps = {
   headers: string;
   body: string | null;
   queryParams: string;
+  createdAt?: Date;
 };
 
 class CreateRequestUseCase {
@@ -30,6 +31,7 @@ class CreateRequestUseCase {
       queryParams,
       bodyUrl,
       bodyPreview: body ? MaskSensitiveDataAdapter.mask(body) : null,
+      createdAt: input.createdAt,
     });
 
     await this.requestRepository.createRequest(request);

@@ -45,6 +45,26 @@ const pathnameOrderBy: Record<PathnameMetricsOrder, Prisma.Sql> = {
 };
 
 class PrismaTrafficMetricsDAL implements TrafficMetricsDAL {
+  // The counters row is touched by every flush, delete and retention batch,
+  // and it lives in the database, so the version is the same on every
+  // replica. One primary-key lookup (or a scan of one row per source).
+  async getDataVersion(trafficSourceId: string | null): Promise<string> {
+    const where = trafficSourceId
+      ? Prisma.sql`WHERE "trafficSourceId" = ${trafficSourceId}`
+      : Prisma.empty;
+
+    const [row] = await databaseConnection.$queryRaw<{ version: string | null }[]>`
+      SELECT concat(
+        max("updatedAt")::text, ':',
+        sum("httpTrafficCount" + "coreLogCount")::text
+      ) AS "version"
+      FROM "TrafficSourceStats"
+      ${where}
+    `;
+
+    return row?.version || "empty";
+  }
+
   async getOverview(range: MetricsRange): Promise<OverviewMetricsRow> {
     const [row] = await databaseConnection.$queryRaw<OverviewMetricsRow[]>`
       SELECT

@@ -5,6 +5,21 @@ import { CreatePathnameUseCase } from "../useCases/pathname/createPathnameUseCas
 import { CreateRequestUseCase } from "../useCases/request/createRequestUseCase";
 import { CreateResponseUseCase } from "../useCases/response/createResponseUseCase";
 
+const MAX_CLOCK_SKEW_MS = 60_000;
+
+// The log is dated by when it reached the ingest API, not when the worker
+// delivered it here. A missing, invalid or future timestamp falls back to now.
+function resolveReceivedAt(receivedAt?: string): Date {
+  const now = new Date();
+  if (!receivedAt) return now;
+
+  const date = new Date(receivedAt);
+  if (Number.isNaN(date.getTime())) return now;
+  if (date.getTime() > now.getTime() + MAX_CLOCK_SKEW_MS) return now;
+
+  return date;
+}
+
 class OnComposeHttpTrafficRecordEvent {
   constructor(
     private createDomainUseCase: CreateDomainUseCase,
@@ -30,7 +45,10 @@ class OnComposeHttpTrafficRecordEvent {
       responseBody,
       elapsedTime,
       token,
+      receivedAt,
     } = input;
+
+    const createdAt = resolveReceivedAt(receivedAt);
 
     const domain = await this.createDomainUseCase.execute(
       { trafficSourceId, value: domainUrl, protocol },
@@ -44,11 +62,11 @@ class OnComposeHttpTrafficRecordEvent {
 
     const [request, response] = await Promise.all([
       this.createRequestUseCase.execute(
-        { body: requestBody, headers: requestHeaders, queryParams },
+        { body: requestBody, headers: requestHeaders, queryParams, createdAt },
         token
       ),
       this.createResponseUseCase.execute(
-        { body: responseBody, headers: responseHeaders },
+        { body: responseBody, headers: responseHeaders, createdAt },
         token
       ),
     ]);
@@ -64,6 +82,7 @@ class OnComposeHttpTrafficRecordEvent {
         elapsedTime,
         requestId: request.id,
         responseId: response.id,
+        createdAt,
       },
       token
     );

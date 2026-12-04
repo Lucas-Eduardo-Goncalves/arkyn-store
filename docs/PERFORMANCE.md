@@ -98,8 +98,8 @@ Como funciona:
 
 ### 4. Cache das métricas
 
-As rotas `/metrics/*` guardam o resultado em memória por um tempo que depende
-do período:
+As rotas `/metrics/*` guardam o resultado em memória, no máximo pelo tempo
+abaixo:
 
 | Período | Tempo no cache |
 |---|---|
@@ -108,6 +108,16 @@ do período:
 | 7d | 5 min |
 | 30d | 10 min |
 
+- **O cache é descartado quando chegam ou saem logs.** Cada entrada guarda a
+  "versão" dos dados da fonte: o `updatedAt` e o total da linha de
+  `TrafficSourceStats`. Essa linha fica no banco e é atualizada a cada flush do
+  buffer, exclusão ou lote da retenção, então as 3 réplicas enxergam a mesma
+  versão. Com isso, o dashboard bate com a lista de logs em até ~2s (o
+  intervalo do flush), qualquer que seja a réplica que responder. O custo é
+  uma consulta por chave primária a cada requisição.
+- **Exceção para 7d e 30d:** são as consultas mais caras e quase não mudam com
+  poucos logs novos. Mesmo com versão nova, a entrada é reaproveitada por 30s
+  (7d) ou 60s (30d).
 - Requisições idênticas e simultâneas compartilham a mesma consulta, porque o
   cache guarda a promise.
 - A checagem de acesso roda **antes** do cache, então ninguém recebe dado de
