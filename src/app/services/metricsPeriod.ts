@@ -82,8 +82,8 @@ class MetricsPeriod {
     const minutes = String(local.getUTCMinutes()).padStart(2, "0");
 
     if (this.key === "1h" || this.key === "24h") return `${hours}:${minutes}`;
-    if (this.key === "7d") return `${month}/${day} ${hours}:${minutes}`;
-    return `${month}/${day}`;
+    if (this.key === "7d") return `${day}/${month} ${hours}:${minutes}`;
+    return `${day}/${month}`;
   }
 
   // Unambiguous label (always carries the date), meant for tooltips.
@@ -95,8 +95,8 @@ class MetricsPeriod {
     const hours = String(local.getUTCHours()).padStart(2, "0");
     const minutes = String(local.getUTCMinutes()).padStart(2, "0");
 
-    if (this.key === "30d") return `${month}/${day}`;
-    return `${month}/${day} ${hours}:${minutes}`;
+    if (this.key === "30d") return `${day}/${month}`;
+    return `${day}/${month} ${hours}:${minutes}`;
   }
 
   formatInstant(instantMs: number | null) {
